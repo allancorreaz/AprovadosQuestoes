@@ -1,0 +1,14 @@
+﻿{
+  "name": "aprovados-questoes",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "serve": "node scripts/serve.mjs",
+    "generate:seed": "node scripts/generate-seed.mjs",
+    "build:data": "node scripts/build-data.mjs",
+    "lint:data": "node scripts/lint-data.mjs",
+    "generate:d1-seed": "node scripts/generate-d1-seed.mjs",
+    "build": "node scripts/prepare-static.mjs"
+  }
+}

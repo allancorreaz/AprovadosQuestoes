@@ -1,0 +1,159 @@
+﻿<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AprovadosQuestoes</title>
+    <meta
+      name="description"
+      content="Plataforma pessoal de estudo para concursos com frontend estatico, API em Cloudflare Workers e base em D1."
+    >
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Estudo orientado por banca e assunto</p>
+          <h1>AprovadosQuestoes</h1>
+          <p class="hero-text">
+            Plataforma de estudo para PF, ABIN e concursos correlatos com arquitetura gratuita,
+            base protegida por API e filtros por banca, cargo, disciplina e assunto.
+          </p>
+        </div>
+        <div class="hero-card">
+          <p class="hero-card-label">Arquitetura atual</p>
+          <ul class="hero-list">
+            <li>Frontend estatico</li>
+            <li>API em Worker</li>
+            <li>Base em D1</li>
+            <li>Deploy gratis na Cloudflare</li>
+          </ul>
+        </div>
+      </header>
+
+      <main class="layout">
+        <aside class="panel filters-panel">
+          <div class="panel-heading">
+            <h2>Filtros</h2>
+            <button id="reset-filters" class="ghost-button" type="button">Limpar</button>
+          </div>
+
+          <label class="field">
+            <span>Cargo-alvo</span>
+            <select id="role-filter"></select>
+          </label>
+
+          <label class="field">
+            <span>Banca</span>
+            <select id="board-filter"></select>
+          </label>
+
+          <label class="field">
+            <span>Disciplina</span>
+            <select id="subject-filter"></select>
+          </label>
+
+          <label class="field">
+            <span>Assunto</span>
+            <select id="topic-filter"></select>
+          </label>
+
+          <label class="field">
+            <span>Ano</span>
+            <select id="year-filter"></select>
+          </label>
+
+          <label class="field">
+            <span>Modo</span>
+            <select id="mode-filter">
+              <option value="practice">Pratica livre</option>
+              <option value="exam">Mini simulado</option>
+              <option value="review">Revisao de erros</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Quantidade</span>
+            <input id="count-filter" type="range" min="5" max="25" step="5" value="10">
+            <strong id="count-value">10 questoes</strong>
+          </label>
+
+          <button id="generate-session" class="primary-button" type="button">Gerar bloco</button>
+
+          <section class="notes-box">
+            <h3>Como a base funciona</h3>
+            <p>
+              As questoes nao ficam mais expostas como JSON publico no frontend. O site abre blocos de estudo
+              pela API do Worker, que consulta o banco D1 por banca, cargo, disciplina, assunto e ano.
+            </p>
+          </section>
+        </aside>
+
+        <section class="content">
+          <div class="panel dashboard">
+            <div class="metric-grid">
+              <article class="metric-card">
+                <span class="metric-label">Questoes na base</span>
+                <strong id="metric-total">0</strong>
+              </article>
+              <article class="metric-card">
+                <span class="metric-label">Provas mapeadas</span>
+                <strong id="metric-exams">0</strong>
+              </article>
+              <article class="metric-card">
+                <span class="metric-label">Acertos historicos</span>
+                <strong id="metric-accuracy">0%</strong>
+              </article>
+              <article class="metric-card">
+                <span class="metric-label">Fila de revisao</span>
+                <strong id="metric-review">0</strong>
+              </article>
+            </div>
+          </div>
+
+          <div class="panel session-panel">
+            <div class="panel-heading">
+              <div>
+                <h2>Sessao atual</h2>
+                <p id="session-summary">Nenhum bloco gerado ainda.</p>
+              </div>
+              <button id="show-answers" class="ghost-button" type="button">Mostrar gabarito</button>
+            </div>
+            <div id="session-actions" class="session-actions hidden">
+              <button id="check-session" class="primary-button" type="button">Corrigir sessao</button>
+              <button id="new-session" class="ghost-button" type="button">Novo sorteio</button>
+            </div>
+            <div id="question-list" class="question-list empty-state">
+              Gere seu primeiro bloco de estudo para comecar.
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <template id="question-template">
+      <article class="question-card">
+        <header class="question-meta">
+          <div>
+            <p class="question-badges"></p>
+            <h3 class="question-title"></h3>
+          </div>
+          <span class="question-id"></span>
+        </header>
+
+        <p class="question-statement"></p>
+        <div class="question-options" role="radiogroup"></div>
+
+        <div class="question-footer">
+          <button class="ghost-button toggle-commentary" type="button">Ver comentario</button>
+          <p class="question-result hidden"></p>
+        </div>
+
+        <div class="question-commentary hidden"></div>
+      </article>
+    </template>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

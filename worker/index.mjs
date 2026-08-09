@@ -10,7 +10,14 @@ const json = (data, init = {}) => new Response(JSON.stringify(data, null, 2), {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname.startsWith("/api/")) return handleApi(request, env, url);
+    if (url.pathname.startsWith("/api/")) {
+      try {
+        return await handleApi(request, env, url);
+      } catch (error) {
+        console.error(error);
+        return json({ error: "Erro interno ao processar a solicitação. Tente novamente em instantes." }, { status: 500 });
+      }
+    }
     return env.ASSETS.fetch(request);
   }
 };
@@ -99,20 +106,30 @@ async function hydrateQuestions(env, questions) {
 function groupRows(rows, key, mapFn) { const map = new Map(); for (const row of rows) { if (!map.has(row[key])) map.set(row[key], []); map.get(row[key]).push(mapFn(row)); } return map; }
 
 async function register(request, env) {
-  const body = await request.json().catch(() => ({}));
-  const email = normalizeEmail(body.email);
-  const password = String(body.password ?? "");
-  const name = String(body.name ?? "").trim();
-  if (!email || !name) return json({ error: "Informe nome e e-mail." }, { status: 400 });
-  if (!strongPassword(password)) return json({ error: "A senha precisa ter 10+ caracteres, maiúscula, minúscula, número e símbolo." }, { status: 400 });
-  const existing = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
-  if (existing) return json({ error: "Já existe uma conta com este e-mail." }, { status: 409 });
-  const salt = randomToken(16);
-  const passwordHash = await hashPassword(password, salt);
-  const role = env.ADMIN_EMAIL && normalizeEmail(env.ADMIN_EMAIL) === email ? "admin" : "user";
-  const id = crypto.randomUUID();
-  await env.DB.prepare("INSERT INTO users (id, name, email, password_hash, password_salt, role) VALUES (?, ?, ?, ?, ?, ?)").bind(id, name, email, passwordHash, salt, role).run();
-  return createSessionResponse(env, { id, name, email, role });
+  let step = "validar dados";
+  try {
+    const body = await request.json().catch(() => ({}));
+    const email = normalizeEmail(body.email);
+    const password = String(body.password ?? "");
+    const name = String(body.name ?? "").trim();
+    if (!email || !name) return json({ error: "Informe nome e e-mail." }, { status: 400 });
+    if (!strongPassword(password)) return json({ error: "A senha precisa ter 10+ caracteres, maiúscula, minúscula, número e símbolo." }, { status: 400 });
+    step = "verificar e-mail";
+    const existing = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
+    if (existing) return json({ error: "Já existe uma conta com este e-mail." }, { status: 409 });
+    step = "proteger senha";
+    const salt = randomToken(16);
+    const passwordHash = await hashPassword(password, salt);
+    const role = env.ADMIN_EMAIL && normalizeEmail(env.ADMIN_EMAIL) === email ? "admin" : "user";
+    const id = crypto.randomUUID();
+    step = "salvar usuário";
+    await env.DB.prepare("INSERT INTO users (id, name, email, password_hash, password_salt, role) VALUES (?, ?, ?, ?, ?, ?)").bind(id, name, email, passwordHash, salt, role).run();
+    step = "criar sessão";
+    return createSessionResponse(env, { id, name, email, role });
+  } catch (error) {
+    console.error("register failed", step, error);
+    return json({ error: `Cadastro falhou ao ${step}.` }, { status: 500 });
+  }
 }
 
 async function login(request, env) {
@@ -160,4 +177,4 @@ function strongPassword(password) { return password.length >= 10 && /[a-z]/.test
 function getCookie(request, name) { const cookies = request.headers.get("cookie") ?? ""; return cookies.split(";").map((v) => v.trim()).find((v) => v.startsWith(`${name}=`))?.slice(name.length + 1) ?? ""; }
 function randomToken(bytes) { const data = new Uint8Array(bytes); crypto.getRandomValues(data); return [...data].map((b) => b.toString(16).padStart(2, "0")).join(""); }
 async function sha256(value) { const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value)); return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join(""); }
-async function hashPassword(password, salt) { const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]); const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: encoder.encode(salt), iterations: 120000 }, key, 256); return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, "0")).join(""); }
+async function hashPassword(password, salt) { const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]); const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: encoder.encode(salt), iterations: 100000 }, key, 256); return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, "0")).join(""); }

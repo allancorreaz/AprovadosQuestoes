@@ -4,6 +4,9 @@
 !.env.example
 
 .wrangler/
+data/questions.seed.json
+data/questions.generated.json
+db/seed.sql
 dist/
 outputs/
 work/

@@ -4,21 +4,21 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>AprovadosQuestoes</title>
-    <meta name="description" content="Plataforma de estudo para concursos com simulados nomeados, filtros multiplos, cronometro, biblioteca de provas em PDF e trilhas por edital.">
+    <meta name="description" content="Plataforma de estudo para concursos com simulados nomeados, filtros múltiplos com busca, cronômetro, biblioteca de provas em PDF e trilhas por edital.">
     <link rel="stylesheet" href="./styles.css">
   </head>
   <body>
     <div class="page-shell">
       <header class="topbar">
         <div class="brand-block">
-          <p class="brand-kicker">Plataforma de questoes</p>
+          <p class="brand-kicker">Plataforma de questões</p>
           <h1>AprovadosQuestoes</h1>
           <p class="brand-copy">Monte baterias por cargo, prova, banca, disciplina e assunto, com trilhas direcionadas para PF, ABIN e INCA Radioterapia.</p>
         </div>
         <div class="topbar-actions">
           <div class="search-card">
             <label class="search-label" for="session-name">Nome do seu treino</label>
-            <input id="session-name" class="search-input" type="text" maxlength="80" placeholder="Ex.: INCA Radioterapia - revisao de fisica">
+            <input id="session-name" class="search-input" type="text" maxlength="80" placeholder="Ex.: INCA Radioterapia - revisão de física">
           </div>
           <div class="quick-stats">
             <article class="quick-stat">
@@ -27,7 +27,7 @@
             </article>
             <article class="quick-stat">
               <span>Modo de estudo</span>
-              <strong>Questoes, simulados e provas</strong>
+              <strong>Questões, simulados e provas</strong>
             </article>
           </div>
         </div>
@@ -36,13 +36,13 @@
       <section class="hero-grid">
         <article class="hero-panel hero-primary">
           <p class="eyebrow">Estudo guiado</p>
-          <h2>Uma mesa de treino no estilo plataforma de concursos</h2>
-          <p>Escolha mais de um cargo, mais de uma banca e mais de uma prova. Quando voce marcar uma disciplina, os assuntos sao filtrados automaticamente para mostrar apenas o que faz sentido para aquele eixo.</p>
+          <h2>Uma mesa de treino com aparência de plataforma profissional</h2>
+          <p>Escolha mais de um cargo, mais de uma banca e mais de uma prova. Quando você marcar uma disciplina, os assuntos serão filtrados automaticamente para mostrar apenas o que faz sentido para aquele eixo.</p>
           <div class="hero-pills">
-            <span>Filtro dependente</span>
-            <span>Cronometro por sessao</span>
-            <span>Cronometro por questao</span>
-            <span>Revisao de erros</span>
+            <span>Filtros com busca</span>
+            <span>Cronômetro por sessão</span>
+            <span>Cronômetro por questão</span>
+            <span>Revisão de erros</span>
           </div>
         </article>
         <article class="hero-panel hero-secondary">
@@ -50,15 +50,15 @@
           <div class="trail-list">
             <div>
               <strong>INCA Radioterapia</strong>
-              <small>Fisica, radioprotecao, imagem digital, tecnicas, legislacao e SUS oncologico.</small>
+              <small>Física, radioproteção, imagem digital, técnicas, legislação e SUS oncológico.</small>
             </div>
             <div>
               <strong>PF Agente</strong>
-              <small>Português, penal, processual penal, informatica e logica com foco de banca.</small>
+              <small>Português, penal, processual penal, informática e lógica com foco de banca.</small>
             </div>
             <div>
               <strong>ABIN</strong>
-              <small>Area 8, Area 9 e Agente com filtros cruzados por assunto e banca.</small>
+              <small>Área 8, Área 9 e Agente com filtros cruzados por assunto e banca.</small>
             </div>
           </div>
         </article>
@@ -79,54 +79,54 @@
               <label class="field">
                 <span>Tipo</span>
                 <select id="mode-filter">
-                  <option value="practice">Questoes</option>
+                  <option value="practice">Questões</option>
                   <option value="exam">Simulado</option>
                   <option value="proof">Prova</option>
-                  <option value="review">Revisao de erros</option>
+                  <option value="review">Revisão de erros</option>
                 </select>
               </label>
 
               <label class="field">
                 <span>Quantidade</span>
                 <input id="count-filter" type="range" min="5" max="60" step="5" value="10">
-                <strong id="count-value">10 questoes</strong>
+                <strong id="count-value">10 questões</strong>
               </label>
             </div>
 
-            <div class="multi-grid">
-              <section class="field multi-field">
+            <div class="filter-grid">
+              <section class="field filter-field">
                 <span>Cargos</span>
-                <div id="role-filter" class="multi-select-box"></div>
+                <div id="role-filter" class="search-select"></div>
               </section>
-              <section class="field multi-field">
+              <section class="field filter-field">
                 <span>Provas e trilhas</span>
-                <div id="exam-filter" class="multi-select-box"></div>
+                <div id="exam-filter" class="search-select"></div>
               </section>
-              <section class="field multi-field">
+              <section class="field filter-field">
                 <span>Bancas</span>
-                <div id="board-filter" class="multi-select-box"></div>
+                <div id="board-filter" class="search-select"></div>
               </section>
-              <section class="field multi-field">
+              <section class="field filter-field">
                 <span>Disciplinas</span>
-                <div id="subject-filter" class="multi-select-box"></div>
+                <div id="subject-filter" class="search-select"></div>
               </section>
-              <section class="field multi-field">
+              <section class="field filter-field">
                 <span>Assuntos</span>
-                <div id="topic-filter" class="multi-select-box"></div>
+                <div id="topic-filter" class="search-select"></div>
               </section>
-              <section class="field multi-field">
+              <section class="field filter-field">
                 <span>Anos</span>
-                <div id="year-filter" class="multi-select-box"></div>
+                <div id="year-filter" class="search-select"></div>
               </section>
             </div>
 
             <div class="action-stack">
-              <button id="generate-session" class="primary-button" type="button">Gerar sessao</button>
+              <button id="generate-session" class="primary-button" type="button">Gerar sessão</button>
             </div>
 
             <section class="notes-card">
-              <h3>Como isso trabalha</h3>
-              <p>Se voce selecionar a disciplina Radioterapia, os assuntos passam a mostrar apenas o conjunto relacionado a radioterapia e radiologia. O mesmo vale para qualquer outro eixo.</p>
+              <h3>Como isso funciona</h3>
+              <p>Se você selecionar a disciplina Radioterapia, os assuntos passam a mostrar apenas o conjunto relacionado a radioterapia e radiologia. O mesmo vale para qualquer outro eixo.</p>
             </section>
           </section>
 
@@ -134,7 +134,7 @@
             <div class="panel-title-row compact">
               <div>
                 <p class="section-kicker">Biblioteca</p>
-                <h2>Sessoes salvas</h2>
+                <h2>Sessões salvas</h2>
               </div>
             </div>
             <div id="saved-sessions" class="saved-list empty-copy">Nenhum simulado salvo ainda.</div>
@@ -144,11 +144,11 @@
         <section class="content-column">
           <section class="panel metrics-panel">
             <div class="metrics-grid">
-              <article class="metric-card"><span>Questoes</span><strong id="metric-total">0</strong></article>
+              <article class="metric-card"><span>Questões</span><strong id="metric-total">0</strong></article>
               <article class="metric-card"><span>Provas</span><strong id="metric-exams">0</strong></article>
               <article class="metric-card"><span>Disciplinas</span><strong id="metric-subjects">0</strong></article>
               <article class="metric-card"><span>Acertos</span><strong id="metric-accuracy">0%</strong></article>
-              <article class="metric-card"><span>Revisao</span><strong id="metric-review">0</strong></article>
+              <article class="metric-card"><span>Revisão</span><strong id="metric-review">0</strong></article>
             </div>
           </section>
 
@@ -156,12 +156,12 @@
             <div class="panel-title-row session-head-row">
               <div>
                 <p class="section-kicker">Treino ativo</p>
-                <h2 id="current-session-name">Nenhuma sessao iniciada</h2>
-                <p id="session-summary">Escolha os filtros e gere sua sessao.</p>
+                <h2 id="current-session-name">Nenhuma sessão iniciada</h2>
+                <p id="session-summary">Escolha os filtros e gere sua sessão.</p>
               </div>
               <div class="timer-group">
                 <article class="timer-card">
-                  <span>Tempo da sessao</span>
+                  <span>Tempo da sessão</span>
                   <strong id="session-timer">00:00</strong>
                 </article>
                 <article class="timer-card">
@@ -186,12 +186,12 @@
             </div>
 
             <div id="session-actions" class="session-actions hidden">
-              <button id="check-session" class="primary-button" type="button">Corrigir sessao</button>
+              <button id="check-session" class="primary-button" type="button">Corrigir sessão</button>
               <button id="new-session" class="ghost-button" type="button">Novo sorteio</button>
               <button id="show-answers" class="ghost-button" type="button">Mostrar gabarito</button>
             </div>
 
-            <div id="question-list" class="question-list empty-state">Gere seu primeiro bloco de estudo para comecar.</div>
+            <div id="question-list" class="question-list empty-state">Gere seu primeiro bloco de estudo para começar.</div>
           </section>
 
           <section class="panel library-panel">
@@ -222,7 +222,7 @@
         <p class="question-statement"></p>
         <div class="question-options" role="radiogroup"></div>
         <div class="question-footer">
-          <button class="ghost-button toggle-commentary" type="button">Ver comentario</button>
+          <button class="ghost-button toggle-commentary" type="button">Ver comentário</button>
           <p class="question-result hidden"></p>
         </div>
         <div class="question-commentary hidden"></div>

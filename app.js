@@ -10,7 +10,8 @@ const state = {
   timerHandle: null,
   currentSession: null,
   questionTimerStarts: new Map(),
-  filterControls: {}
+  filterControls: {},
+  activeDropdown: null
 };
 
 const elements = {
@@ -54,8 +55,8 @@ const elements = {
 
 bootstrap().catch((error) => {
   console.error(error);
-  renderEmpty("Nao consegui carregar a API do projeto. Verifique o Worker e o banco D1.");
-  elements.sessionSummary.textContent = "API indisponivel.";
+  renderEmpty("Não consegui carregar a API do projeto. Verifique o Worker e o banco D1.");
+  elements.sessionSummary.textContent = "API indisponível.";
 });
 
 async function bootstrap() {
@@ -64,72 +65,213 @@ async function bootstrap() {
     fetchJson("/api/meta"),
     fetchJson("./library.json")
   ]);
+
   state.filters = filters;
   state.meta = meta;
   state.library = library.items ?? [];
+
   createFilterControls();
   attachEvents();
   refreshMetrics();
   renderSavedSessions();
   renderLibrary();
-  renderEmpty("Gere seu primeiro bloco de estudo para comecar.");
+  renderEmpty("Gere seu primeiro bloco de estudo para começar.");
 }
 
 function createFilterControls() {
-  state.filterControls.roles = createMultiSelect(elements.roleFilter, state.filters.roles ?? []);
-  state.filterControls.exams = createMultiSelect(elements.examFilter, state.filters.exams ?? []);
-  state.filterControls.boards = createMultiSelect(elements.boardFilter, state.filters.boards ?? []);
-  state.filterControls.subjects = createMultiSelect(elements.subjectFilter, state.filters.subjects ?? []);
-  state.filterControls.topics = createMultiSelect(elements.topicFilter, state.filters.topics ?? []);
-  state.filterControls.years = createMultiSelect(elements.yearFilter, state.filters.years ?? []);
+  state.filterControls.roles = createSearchableSelect(elements.roleFilter, state.filters.roles ?? [], "Selecione cargos", "Buscar cargo...");
+  state.filterControls.exams = createSearchableSelect(elements.examFilter, state.filters.exams ?? [], "Selecione provas ou trilhas", "Buscar prova...");
+  state.filterControls.boards = createSearchableSelect(elements.boardFilter, state.filters.boards ?? [], "Selecione bancas", "Buscar banca...");
+  state.filterControls.subjects = createSearchableSelect(elements.subjectFilter, state.filters.subjects ?? [], "Selecione disciplinas", "Buscar disciplina...");
+  state.filterControls.topics = createSearchableSelect(elements.topicFilter, state.filters.topics ?? [], "Selecione assuntos", "Buscar assunto...");
+  state.filterControls.years = createSearchableSelect(elements.yearFilter, state.filters.years ?? [], "Selecione anos", "Buscar ano...");
   syncTopicOptions();
 }
 
-function createMultiSelect(container, values) {
-  const control = { container, values: [...values], selected: new Set() };
-  renderMultiSelect(control);
+function createSearchableSelect(container, values, placeholder, searchPlaceholder) {
+  const control = {
+    container,
+    values: [...values],
+    selected: new Set(),
+    placeholder,
+    searchPlaceholder,
+    searchTerm: "",
+    allowedValues: null,
+    shell: null,
+    trigger: null,
+    dropdown: null,
+    summary: null,
+    input: null,
+    optionsNode: null
+  };
+
+  buildSelectShell(control);
+  renderSearchableSelect(control);
   return control;
 }
 
-function renderMultiSelect(control, allowedValues = null) {
-  const allowedSet = allowedValues ? new Set(allowedValues) : null;
+function buildSelectShell(control) {
   control.container.innerHTML = "";
 
-  const values = control.values.filter((value) => !allowedSet || allowedSet.has(value));
-  if (values.length === 0) {
-    const empty = document.createElement("p");
-    empty.className = "multi-empty";
-    empty.textContent = "Nenhuma opcao disponivel.";
-    control.container.appendChild(empty);
+  const shell = document.createElement("div");
+  shell.className = "select-shell";
+
+  const trigger = document.createElement("button");
+  trigger.type = "button";
+  trigger.className = "select-trigger";
+  trigger.innerHTML = `
+    <span class="select-trigger-copy">
+      <span class="select-placeholder"></span>
+      <span class="select-summary"></span>
+    </span>
+    <span class="select-caret">▼</span>
+  `;
+
+  const dropdown = document.createElement("div");
+  dropdown.className = "select-dropdown hidden";
+  dropdown.innerHTML = `
+    <input class="select-search-input" type="text" autocomplete="off">
+    <div class="select-toolbar">
+      <button type="button" class="ghost-button select-all-button">Selecionar visíveis</button>
+      <button type="button" class="ghost-button clear-button">Limpar</button>
+    </div>
+    <div class="select-options"></div>
+  `;
+
+  shell.append(trigger, dropdown);
+  control.container.appendChild(shell);
+
+  control.shell = shell;
+  control.trigger = trigger;
+  control.dropdown = dropdown;
+  control.summary = trigger.querySelector(".select-summary");
+  control.placeholderNode = trigger.querySelector(".select-placeholder");
+  control.input = dropdown.querySelector(".select-search-input");
+  control.optionsNode = dropdown.querySelector(".select-options");
+
+  control.placeholderNode.textContent = control.placeholder;
+  control.input.placeholder = control.searchPlaceholder;
+
+  trigger.addEventListener("click", () => toggleDropdown(control));
+  control.input.addEventListener("input", () => {
+    control.searchTerm = control.input.value.trim().toLocaleLowerCase("pt-BR");
+    renderSearchableSelect(control);
+  });
+
+  dropdown.querySelector(".clear-button").addEventListener("click", () => {
+    control.selected.clear();
+    renderSearchableSelect(control);
+    if (control === state.filterControls.subjects) {
+      syncTopicOptions();
+    }
+  });
+
+  dropdown.querySelector(".select-all-button").addEventListener("click", () => {
+    const visibleValues = getVisibleValues(control);
+    for (const value of visibleValues) {
+      control.selected.add(value);
+    }
+    renderSearchableSelect(control);
+    if (control === state.filterControls.subjects) {
+      syncTopicOptions();
+    }
+  });
+}
+
+function renderSearchableSelect(control) {
+  control.summary.innerHTML = "";
+
+  const selectedValues = [...control.selected];
+  if (selectedValues.length === 0) {
+    const empty = document.createElement("span");
+    empty.className = "select-placeholder";
+    empty.textContent = "Nenhum item selecionado";
+    control.summary.appendChild(empty);
+  } else {
+    const chips = selectedValues.slice(0, 2);
+    for (const value of chips) {
+      const chip = document.createElement("span");
+      chip.className = "select-chip";
+      chip.textContent = value;
+      control.summary.appendChild(chip);
+    }
+    if (selectedValues.length > 2) {
+      const count = document.createElement("span");
+      count.className = "select-count";
+      count.textContent = `+${selectedValues.length - 2}`;
+      control.summary.appendChild(count);
+    }
+  }
+
+  control.optionsNode.innerHTML = "";
+  const visibleValues = getVisibleValues(control);
+
+  if (visibleValues.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "select-empty";
+    empty.textContent = "Nenhum resultado encontrado.";
+    control.optionsNode.appendChild(empty);
     return;
   }
 
-  for (const value of values) {
+  for (const value of visibleValues) {
     const label = document.createElement("label");
-    label.className = "multi-option";
+    label.className = "select-option";
     const checked = control.selected.has(value);
-    if (checked) label.classList.add("checked");
+    if (checked) {
+      label.classList.add("checked");
+    }
     label.innerHTML = `<input type="checkbox" value="${escapeHtml(value)}" ${checked ? "checked" : ""}><span>${escapeHtml(value)}</span>`;
-    const checkbox = label.querySelector("input");
-    checkbox.addEventListener("change", () => {
-      if (checkbox.checked) {
+    label.querySelector("input").addEventListener("change", (event) => {
+      if (event.target.checked) {
         control.selected.add(value);
       } else {
         control.selected.delete(value);
       }
-      renderMultiSelect(control, allowedValues);
+      renderSearchableSelect(control);
       if (control === state.filterControls.subjects) {
         syncTopicOptions();
       }
     });
-    control.container.appendChild(label);
+    control.optionsNode.appendChild(label);
   }
+}
+
+function getVisibleValues(control) {
+  const allowedSet = control.allowedValues ? new Set(control.allowedValues) : null;
+  return control.values.filter((value) => {
+    if (allowedSet && !allowedSet.has(value)) {
+      return false;
+    }
+    if (!control.searchTerm) {
+      return true;
+    }
+    return value.toLocaleLowerCase("pt-BR").includes(control.searchTerm);
+  });
+}
+
+function toggleDropdown(control) {
+  const willOpen = control.dropdown.classList.contains("hidden");
+  closeAllDropdowns();
+  if (willOpen) {
+    control.dropdown.classList.remove("hidden");
+    state.activeDropdown = control;
+    setTimeout(() => control.input.focus(), 0);
+  }
+}
+
+function closeAllDropdowns() {
+  for (const control of Object.values(state.filterControls)) {
+    control?.dropdown?.classList.add("hidden");
+  }
+  state.activeDropdown = null;
 }
 
 function syncTopicOptions() {
   const subjects = getSelected(state.filterControls.subjects);
   if (subjects.length === 0) {
-    renderMultiSelect(state.filterControls.topics);
+    state.filterControls.topics.allowedValues = null;
+    renderSearchableSelect(state.filterControls.topics);
     return;
   }
 
@@ -146,12 +288,13 @@ function syncTopicOptions() {
     }
   }
 
-  renderMultiSelect(state.filterControls.topics, allowed);
+  state.filterControls.topics.allowedValues = [...allowed];
+  renderSearchableSelect(state.filterControls.topics);
 }
 
 function attachEvents() {
   elements.countFilter.addEventListener("input", () => {
-    elements.countValue.textContent = `${elements.countFilter.value} questoes`;
+    elements.countValue.textContent = `${elements.countFilter.value} questões`;
   });
 
   elements.generateSession.addEventListener("click", generateSession);
@@ -159,6 +302,12 @@ function attachEvents() {
   elements.checkSession.addEventListener("click", checkSession);
   elements.newSession.addEventListener("click", generateSession);
   elements.showAnswers.addEventListener("click", toggleAnswers);
+
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest(".search-select")) {
+      closeAllDropdowns();
+    }
+  });
 }
 
 async function generateSession() {
@@ -171,8 +320,8 @@ async function generateSession() {
     const history = getHistory();
     const ids = [...new Set(history.filter((entry) => !entry.correct).map((entry) => entry.questionId))];
     if (ids.length === 0) {
-      renderEmpty("Voce ainda nao tem erros salvos para revisar.");
-      elements.sessionSummary.textContent = "Resolva algumas questoes e use a revisao depois.";
+      renderEmpty("Você ainda não tem erros salvos para revisar.");
+      elements.sessionSummary.textContent = "Resolva algumas questões e use a revisão depois.";
       elements.sessionActions.classList.add("hidden");
       elements.sessionProgress.classList.add("hidden");
       return;
@@ -192,7 +341,7 @@ async function generateSession() {
   }
 
   if (questions.length === 0) {
-    renderEmpty("Nenhuma questao foi encontrada com os filtros atuais.");
+    renderEmpty("Nenhuma questão foi encontrada com os filtros atuais.");
     elements.sessionSummary.textContent = "Ajuste os filtros e tente novamente.";
     elements.sessionActions.classList.add("hidden");
     elements.sessionProgress.classList.add("hidden");
@@ -209,6 +358,7 @@ async function generateSession() {
     count: questions.length,
     completed: false
   };
+
   state.sessionQuestions = questions;
   state.showAnswers = false;
   state.questionTimerStarts = new Map(questions.map((question) => [question.id, Date.now()]));
@@ -255,7 +405,7 @@ function renderSession() {
 
   const selectedSubjects = [...new Set(state.sessionQuestions.map((question) => question.subject))];
   const selectedExams = [...new Set(state.sessionQuestions.map((question) => question.examTitle))];
-  elements.sessionSummary.textContent = `${state.sessionQuestions.length} questoes | ${selectedSubjects.join(", ")} | ${selectedExams.join(" + ")}`;
+  elements.sessionSummary.textContent = `${state.sessionQuestions.length} questões | ${selectedSubjects.join(", ")} | ${selectedExams.join(" + ")}`;
   elements.sessionActions.classList.remove("hidden");
   elements.sessionProgress.classList.remove("hidden");
   updateVisibleTimers();
@@ -282,7 +432,7 @@ function checkSession() {
       correct: isCorrect,
       chosen: selectedValue,
       at: new Date().toISOString(),
-      sessionName: state.currentSession?.name ?? "Sessao"
+      sessionName: state.currentSession?.name ?? "Sessão"
     });
   }
 
@@ -366,7 +516,7 @@ function renderLibrary() {
     node.querySelector(".library-description").textContent = item.description;
     const link = node.querySelector(".library-link");
     link.href = item.url;
-    link.textContent = item.type === "PDF" ? "Baixar PDF" : "Abrir pagina";
+    link.textContent = item.type === "PDF" ? "Baixar PDF" : "Abrir página";
     elements.libraryList.appendChild(node);
   }
 }
@@ -403,7 +553,7 @@ function updateProgress() {
   const answered = state.sessionQuestions.filter((question) => document.querySelector(`input[name="${question.id}"]:checked`)).length;
   const total = state.sessionQuestions.length;
   elements.progressLabel.textContent = `${answered} de ${total} respondidas`;
-  elements.progressDetail.textContent = answered === total ? "Sessao pronta para correcao." : `Faltam ${total - answered} questoes.`;
+  elements.progressDetail.textContent = answered === total ? "Sessão pronta para correção." : `Faltam ${total - answered} questões.`;
   elements.progressBar.style.width = `${Math.round((answered / total) * 100)}%`;
 }
 
@@ -451,7 +601,7 @@ function renderSavedSessions() {
   for (const session of sessions) {
     const node = elements.savedSessionTemplate.content.firstElementChild.cloneNode(true);
     node.querySelector(".saved-session-name").textContent = session.name;
-    node.querySelector(".saved-session-meta").textContent = `${modeLabel(session.mode)} | ${session.count} questoes | ${session.lastScore ?? "--"}%`;
+    node.querySelector(".saved-session-meta").textContent = `${modeLabel(session.mode)} | ${session.count} questões | ${session.lastScore ?? "--"}%`;
     node.querySelector(".load-session-button").addEventListener("click", () => loadSavedSession(session));
     elements.savedSessions.appendChild(node);
   }
@@ -462,7 +612,7 @@ function loadSavedSession(session) {
   elements.sessionName.value = session.name;
   elements.modeFilter.value = session.mode;
   elements.countFilter.value = String(Math.min(Math.max(session.count, 5), 60));
-  elements.countValue.textContent = `${elements.countFilter.value} questoes`;
+  elements.countValue.textContent = `${elements.countFilter.value} questões`;
   generateSession();
 }
 
@@ -479,32 +629,31 @@ function snapshotFilters() {
 
 function restoreFilters(filters) {
   for (const [key, values] of Object.entries(filters ?? {})) {
-    if (state.filterControls[key]) state.filterControls[key].selected = new Set(values);
+    if (state.filterControls[key]) {
+      state.filterControls[key].selected = new Set(values);
+      renderSearchableSelect(state.filterControls[key]);
+    }
   }
-  renderMultiSelect(state.filterControls.roles);
-  renderMultiSelect(state.filterControls.exams);
-  renderMultiSelect(state.filterControls.boards);
-  renderMultiSelect(state.filterControls.subjects);
-  renderMultiSelect(state.filterControls.years);
   syncTopicOptions();
 }
 
 function resetFilters() {
-  for (const control of Object.values(state.filterControls)) control.selected.clear();
-  renderMultiSelect(state.filterControls.roles);
-  renderMultiSelect(state.filterControls.exams);
-  renderMultiSelect(state.filterControls.boards);
-  renderMultiSelect(state.filterControls.subjects);
-  renderMultiSelect(state.filterControls.years);
-  syncTopicOptions();
+  for (const control of Object.values(state.filterControls)) {
+    control.selected.clear();
+    control.searchTerm = "";
+    control.input.value = "";
+    control.allowedValues = control === state.filterControls.topics ? null : control.allowedValues;
+    renderSearchableSelect(control);
+  }
   elements.modeFilter.value = "practice";
   elements.sessionName.value = "";
   elements.countFilter.value = "10";
-  elements.countValue.textContent = "10 questoes";
+  elements.countValue.textContent = "10 questões";
   state.sessionQuestions = [];
   state.currentSession = null;
   stopTimers();
-  elements.currentSessionName.textContent = "Nenhuma sessao iniciada";
+  closeAllDropdowns();
+  elements.currentSessionName.textContent = "Nenhuma sessão iniciada";
   elements.sessionModeLabel.textContent = "-";
   elements.sessionTimer.textContent = "00:00";
   elements.sessionTargetTime.textContent = "-";
@@ -529,7 +678,12 @@ function getSelected(control) {
 }
 
 function modeLabel(mode) {
-  return { practice: "Questoes", exam: "Simulado", proof: "Prova", review: "Revisao" }[mode] ?? mode;
+  return {
+    practice: "Questões",
+    exam: "Simulado",
+    proof: "Prova",
+    review: "Revisão"
+  }[mode] ?? mode;
 }
 
 function defaultSessionName() {

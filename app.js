@@ -1,56 +1,34 @@
-﻿const HISTORY_KEY = "aprovados-questoes-history";
+const HISTORY_KEY = "aprovados-questoes-history";
 const SAVED_SESSIONS_KEY = "aprovados-questoes-saved-sessions";
+const DRAFT_KEY = "aprovados-questoes-active-session";
 
 const state = {
   filters: null,
   meta: null,
   library: [],
+  news: [],
+  user: null,
   sessionQuestions: [],
   showAnswers: false,
   timerHandle: null,
   currentSession: null,
   questionTimerStarts: new Map(),
-  filterControls: {},
-  activeDropdown: null
+  selectedAnswers: new Map(),
+  filterControls: {}
 };
 
+const $ = (selector) => document.querySelector(selector);
 const elements = {
-  roleFilter: document.querySelector("#role-filter"),
-  examFilter: document.querySelector("#exam-filter"),
-  boardFilter: document.querySelector("#board-filter"),
-  subjectFilter: document.querySelector("#subject-filter"),
-  topicFilter: document.querySelector("#topic-filter"),
-  yearFilter: document.querySelector("#year-filter"),
-  modeFilter: document.querySelector("#mode-filter"),
-  countFilter: document.querySelector("#count-filter"),
-  countValue: document.querySelector("#count-value"),
-  sessionName: document.querySelector("#session-name"),
-  questionList: document.querySelector("#question-list"),
-  sessionSummary: document.querySelector("#session-summary"),
-  sessionActions: document.querySelector("#session-actions"),
-  sessionProgress: document.querySelector("#session-progress"),
-  progressLabel: document.querySelector("#progress-label"),
-  progressDetail: document.querySelector("#progress-detail"),
-  progressBar: document.querySelector("#progress-bar"),
-  metricTotal: document.querySelector("#metric-total"),
-  metricExams: document.querySelector("#metric-exams"),
-  metricSubjects: document.querySelector("#metric-subjects"),
-  metricAccuracy: document.querySelector("#metric-accuracy"),
-  metricReview: document.querySelector("#metric-review"),
-  generateSession: document.querySelector("#generate-session"),
-  resetFilters: document.querySelector("#reset-filters"),
-  checkSession: document.querySelector("#check-session"),
-  newSession: document.querySelector("#new-session"),
-  showAnswers: document.querySelector("#show-answers"),
-  template: document.querySelector("#question-template"),
-  sessionTimer: document.querySelector("#session-timer"),
-  sessionTargetTime: document.querySelector("#session-target-time"),
-  sessionModeLabel: document.querySelector("#session-mode-label"),
-  currentSessionName: document.querySelector("#current-session-name"),
-  savedSessions: document.querySelector("#saved-sessions"),
-  savedSessionTemplate: document.querySelector("#saved-session-template"),
-  libraryList: document.querySelector("#library-list"),
-  libraryItemTemplate: document.querySelector("#library-item-template")
+  roleFilter: $("#role-filter"), examFilter: $("#exam-filter"), boardFilter: $("#board-filter"), subjectFilter: $("#subject-filter"), topicFilter: $("#topic-filter"), yearFilter: $("#year-filter"),
+  modeFilter: $("#mode-filter"), countFilter: $("#count-filter"), countValue: $("#count-value"), sessionName: $("#session-name"), questionList: $("#question-list"), sessionSummary: $("#session-summary"),
+  sessionActions: $("#session-actions"), sessionProgress: $("#session-progress"), progressLabel: $("#progress-label"), progressDetail: $("#progress-detail"), progressBar: $("#progress-bar"),
+  metricTotal: $("#metric-total"), metricExams: $("#metric-exams"), metricSubjects: $("#metric-subjects"), metricAccuracy: $("#metric-accuracy"), metricReview: $("#metric-review"),
+  generateSession: $("#generate-session"), resetFilters: $("#reset-filters"), checkSession: $("#check-session"), newSession: $("#new-session"), showAnswers: $("#show-answers"), pauseSession: $("#pause-session"),
+  template: $("#question-template"), sessionTimer: $("#session-timer"), sessionTargetTime: $("#session-target-time"), sessionModeLabel: $("#session-mode-label"), currentSessionName: $("#current-session-name"),
+  savedSessions: $("#saved-sessions"), savedSessionTemplate: $("#saved-session-template"), libraryList: $("#library-list"), newsList: $("#news-list"), resourceTemplate: $("#resource-template"),
+  userStatus: $("#user-status"), openLogin: $("#open-login"), openRegister: $("#open-register"), logoutButton: $("#logout-button"), adminButton: $("#admin-button"),
+  authDialog: $("#auth-dialog"), authForm: $("#auth-form"), authMode: $("#auth-mode"), authTitle: $("#auth-title"), authKicker: $("#auth-kicker"), authName: $("#auth-name"), authEmail: $("#auth-email"), authPassword: $("#auth-password"), authMessage: $("#auth-message"), nameField: $("#name-field"), submitAuth: $("#submit-auth"), closeAuth: $("#close-auth"),
+  adminDialog: $("#admin-dialog"), closeAdmin: $("#close-admin"), adminUsers: $("#admin-users")
 };
 
 bootstrap().catch((error) => {
@@ -60,22 +38,23 @@ bootstrap().catch((error) => {
 });
 
 async function bootstrap() {
-  const [filters, meta, library] = await Promise.all([
-    fetchJson("/api/filters"),
-    fetchJson("/api/meta"),
-    fetchJson("./library.json")
+  const [filters, meta, library, news, me] = await Promise.all([
+    fetchJson("/api/filters"), fetchJson("/api/meta"), fetchJson("./library.json"), fetchJson("./news.json"), fetchJson("/api/auth/me").catch(() => ({ user: null }))
   ]);
-
   state.filters = filters;
   state.meta = meta;
   state.library = library.items ?? [];
-
+  state.news = news.items ?? [];
+  state.user = me.user ?? null;
   createFilterControls();
   attachEvents();
   refreshMetrics();
+  renderAuthState();
   renderSavedSessions();
-  renderLibrary();
-  renderEmpty("Gere seu primeiro bloco de estudo para começar.");
+  renderResources(elements.libraryList, state.library);
+  renderResources(elements.newsList, state.news);
+  await restoreDraft();
+  if (!state.currentSession) renderEmpty("Gere seu primeiro bloco de estudo para começar.");
 }
 
 function createFilterControls() {
@@ -89,225 +68,62 @@ function createFilterControls() {
 }
 
 function createSearchableSelect(container, values, placeholder, searchPlaceholder) {
-  const control = {
-    container,
-    values: [...values],
-    selected: new Set(),
-    placeholder,
-    searchPlaceholder,
-    searchTerm: "",
-    allowedValues: null,
-    shell: null,
-    trigger: null,
-    dropdown: null,
-    summary: null,
-    input: null,
-    optionsNode: null
-  };
-
-  buildSelectShell(control);
+  const control = { container, values: [...values], selected: new Set(), placeholder, searchPlaceholder, searchTerm: "", allowedValues: null };
+  container.innerHTML = `<div class="select-shell"><button type="button" class="select-trigger"><span class="select-trigger-copy"><span class="select-placeholder"></span><span class="select-summary"></span></span><span class="select-caret">▼</span></button><div class="select-dropdown hidden"><input class="select-search-input" autocomplete="off"><div class="select-toolbar"><button type="button" class="ghost-button select-all-button">Selecionar visíveis</button><button type="button" class="ghost-button clear-button">Limpar</button></div><div class="select-options"></div></div></div>`;
+  Object.assign(control, { trigger: container.querySelector(".select-trigger"), dropdown: container.querySelector(".select-dropdown"), placeholderNode: container.querySelector(".select-placeholder"), summary: container.querySelector(".select-summary"), input: container.querySelector(".select-search-input"), optionsNode: container.querySelector(".select-options") });
+  control.placeholderNode.textContent = placeholder;
+  control.input.placeholder = searchPlaceholder;
+  control.trigger.addEventListener("click", () => toggleDropdown(control));
+  control.input.addEventListener("input", () => { control.searchTerm = control.input.value.trim().toLocaleLowerCase("pt-BR"); renderSearchableSelect(control); });
+  container.querySelector(".clear-button").addEventListener("click", () => { control.selected.clear(); renderSearchableSelect(control); if (control === state.filterControls.subjects) syncTopicOptions(); });
+  container.querySelector(".select-all-button").addEventListener("click", () => { getVisibleValues(control).forEach((value) => control.selected.add(value)); renderSearchableSelect(control); if (control === state.filterControls.subjects) syncTopicOptions(); });
   renderSearchableSelect(control);
   return control;
 }
 
-function buildSelectShell(control) {
-  control.container.innerHTML = "";
-
-  const shell = document.createElement("div");
-  shell.className = "select-shell";
-
-  const trigger = document.createElement("button");
-  trigger.type = "button";
-  trigger.className = "select-trigger";
-  trigger.innerHTML = `
-    <span class="select-trigger-copy">
-      <span class="select-placeholder"></span>
-      <span class="select-summary"></span>
-    </span>
-    <span class="select-caret">▼</span>
-  `;
-
-  const dropdown = document.createElement("div");
-  dropdown.className = "select-dropdown hidden";
-  dropdown.innerHTML = `
-    <input class="select-search-input" type="text" autocomplete="off">
-    <div class="select-toolbar">
-      <button type="button" class="ghost-button select-all-button">Selecionar visíveis</button>
-      <button type="button" class="ghost-button clear-button">Limpar</button>
-    </div>
-    <div class="select-options"></div>
-  `;
-
-  shell.append(trigger, dropdown);
-  control.container.appendChild(shell);
-
-  control.shell = shell;
-  control.trigger = trigger;
-  control.dropdown = dropdown;
-  control.summary = trigger.querySelector(".select-summary");
-  control.placeholderNode = trigger.querySelector(".select-placeholder");
-  control.input = dropdown.querySelector(".select-search-input");
-  control.optionsNode = dropdown.querySelector(".select-options");
-
-  control.placeholderNode.textContent = control.placeholder;
-  control.input.placeholder = control.searchPlaceholder;
-
-  trigger.addEventListener("click", () => toggleDropdown(control));
-  control.input.addEventListener("input", () => {
-    control.searchTerm = control.input.value.trim().toLocaleLowerCase("pt-BR");
-    renderSearchableSelect(control);
-  });
-
-  dropdown.querySelector(".clear-button").addEventListener("click", () => {
-    control.selected.clear();
-    renderSearchableSelect(control);
-    if (control === state.filterControls.subjects) {
-      syncTopicOptions();
-    }
-  });
-
-  dropdown.querySelector(".select-all-button").addEventListener("click", () => {
-    const visibleValues = getVisibleValues(control);
-    for (const value of visibleValues) {
-      control.selected.add(value);
-    }
-    renderSearchableSelect(control);
-    if (control === state.filterControls.subjects) {
-      syncTopicOptions();
-    }
-  });
-}
-
 function renderSearchableSelect(control) {
   control.summary.innerHTML = "";
-
-  const selectedValues = [...control.selected];
-  if (selectedValues.length === 0) {
-    const empty = document.createElement("span");
-    empty.className = "select-placeholder";
-    empty.textContent = "Nenhum item selecionado";
-    control.summary.appendChild(empty);
-  } else {
-    const chips = selectedValues.slice(0, 2);
-    for (const value of chips) {
-      const chip = document.createElement("span");
-      chip.className = "select-chip";
-      chip.textContent = value;
-      control.summary.appendChild(chip);
-    }
-    if (selectedValues.length > 2) {
-      const count = document.createElement("span");
-      count.className = "select-count";
-      count.textContent = `+${selectedValues.length - 2}`;
-      control.summary.appendChild(count);
-    }
-  }
-
+  const selected = [...control.selected];
+  if (!selected.length) control.summary.innerHTML = `<span class="select-placeholder">Nenhum item selecionado</span>`;
+  selected.slice(0, 2).forEach((value) => { const chip = document.createElement("span"); chip.className = "select-chip"; chip.textContent = value; control.summary.appendChild(chip); });
+  if (selected.length > 2) { const count = document.createElement("span"); count.className = "select-count"; count.textContent = `+${selected.length - 2}`; control.summary.appendChild(count); }
   control.optionsNode.innerHTML = "";
-  const visibleValues = getVisibleValues(control);
-
-  if (visibleValues.length === 0) {
-    const empty = document.createElement("div");
-    empty.className = "select-empty";
-    empty.textContent = "Nenhum resultado encontrado.";
-    control.optionsNode.appendChild(empty);
-    return;
-  }
-
-  for (const value of visibleValues) {
+  const values = getVisibleValues(control);
+  if (!values.length) { control.optionsNode.innerHTML = `<div class="select-empty">Nenhum resultado encontrado.</div>`; return; }
+  values.forEach((value) => {
     const label = document.createElement("label");
-    label.className = "select-option";
-    const checked = control.selected.has(value);
-    if (checked) {
-      label.classList.add("checked");
-    }
-    label.innerHTML = `<input type="checkbox" value="${escapeHtml(value)}" ${checked ? "checked" : ""}><span>${escapeHtml(value)}</span>`;
-    label.querySelector("input").addEventListener("change", (event) => {
-      if (event.target.checked) {
-        control.selected.add(value);
-      } else {
-        control.selected.delete(value);
-      }
-      renderSearchableSelect(control);
-      if (control === state.filterControls.subjects) {
-        syncTopicOptions();
-      }
-    });
+    label.className = `select-option${control.selected.has(value) ? " checked" : ""}`;
+    label.innerHTML = `<input type="checkbox" ${control.selected.has(value) ? "checked" : ""}><span>${escapeHtml(value)}</span>`;
+    label.querySelector("input").addEventListener("change", (event) => { event.target.checked ? control.selected.add(value) : control.selected.delete(value); renderSearchableSelect(control); if (control === state.filterControls.subjects) syncTopicOptions(); });
     control.optionsNode.appendChild(label);
-  }
+  });
 }
 
 function getVisibleValues(control) {
-  const allowedSet = control.allowedValues ? new Set(control.allowedValues) : null;
-  return control.values.filter((value) => {
-    if (allowedSet && !allowedSet.has(value)) {
-      return false;
-    }
-    if (!control.searchTerm) {
-      return true;
-    }
-    return value.toLocaleLowerCase("pt-BR").includes(control.searchTerm);
-  });
+  const allowed = control.allowedValues ? new Set(control.allowedValues) : null;
+  return control.values.filter((value) => (!allowed || allowed.has(value)) && (!control.searchTerm || value.toLocaleLowerCase("pt-BR").includes(control.searchTerm)));
 }
-
-function toggleDropdown(control) {
-  const willOpen = control.dropdown.classList.contains("hidden");
-  closeAllDropdowns();
-  if (willOpen) {
-    control.dropdown.classList.remove("hidden");
-    state.activeDropdown = control;
-    setTimeout(() => control.input.focus(), 0);
-  }
-}
-
-function closeAllDropdowns() {
-  for (const control of Object.values(state.filterControls)) {
-    control?.dropdown?.classList.add("hidden");
-  }
-  state.activeDropdown = null;
-}
-
-function syncTopicOptions() {
-  const subjects = getSelected(state.filterControls.subjects);
-  if (subjects.length === 0) {
-    state.filterControls.topics.allowedValues = null;
-    renderSearchableSelect(state.filterControls.topics);
-    return;
-  }
-
-  const allowed = new Set();
-  for (const subject of subjects) {
-    for (const topic of state.filters.subjectTopicMap?.[subject] ?? []) {
-      allowed.add(topic);
-    }
-  }
-
-  for (const selected of [...state.filterControls.topics.selected]) {
-    if (!allowed.has(selected)) {
-      state.filterControls.topics.selected.delete(selected);
-    }
-  }
-
-  state.filterControls.topics.allowedValues = [...allowed];
-  renderSearchableSelect(state.filterControls.topics);
-}
+function toggleDropdown(control) { const open = control.dropdown.classList.contains("hidden"); closeAllDropdowns(); if (open) { control.dropdown.classList.remove("hidden"); setTimeout(() => control.input.focus(), 0); } }
+function closeAllDropdowns() { Object.values(state.filterControls).forEach((control) => control?.dropdown?.classList.add("hidden")); }
+function syncTopicOptions() { const subjects = getSelected(state.filterControls.subjects); if (!subjects.length) { state.filterControls.topics.allowedValues = null; renderSearchableSelect(state.filterControls.topics); return; } const allowed = new Set(); subjects.forEach((subject) => (state.filters.subjectTopicMap?.[subject] ?? []).forEach((topic) => allowed.add(topic))); [...state.filterControls.topics.selected].forEach((topic) => { if (!allowed.has(topic)) state.filterControls.topics.selected.delete(topic); }); state.filterControls.topics.allowedValues = [...allowed]; renderSearchableSelect(state.filterControls.topics); }
 
 function attachEvents() {
-  elements.countFilter.addEventListener("input", () => {
-    elements.countValue.textContent = `${elements.countFilter.value} questões`;
-  });
-
+  elements.countFilter.addEventListener("input", () => elements.countValue.textContent = `${elements.countFilter.value} questões`);
   elements.generateSession.addEventListener("click", generateSession);
   elements.resetFilters.addEventListener("click", resetFilters);
   elements.checkSession.addEventListener("click", checkSession);
   elements.newSession.addEventListener("click", generateSession);
   elements.showAnswers.addEventListener("click", toggleAnswers);
-
-  document.addEventListener("click", (event) => {
-    if (!event.target.closest(".search-select")) {
-      closeAllDropdowns();
-    }
-  });
+  elements.pauseSession.addEventListener("click", togglePause);
+  elements.openLogin.addEventListener("click", () => openAuth("login"));
+  elements.openRegister.addEventListener("click", () => openAuth("register"));
+  elements.closeAuth.addEventListener("click", () => elements.authDialog.close());
+  elements.authForm.addEventListener("submit", submitAuth);
+  elements.logoutButton.addEventListener("click", logout);
+  elements.adminButton.addEventListener("click", openAdmin);
+  elements.closeAdmin.addEventListener("click", () => elements.adminDialog.close());
+  document.addEventListener("click", (event) => { if (!event.target.closest(".search-select")) closeAllDropdowns(); });
+  window.addEventListener("beforeunload", persistDraft);
 }
 
 async function generateSession() {
@@ -315,415 +131,120 @@ async function generateSession() {
   const limit = Number(elements.countFilter.value);
   const sessionName = elements.sessionName.value.trim() || defaultSessionName();
   let questions = [];
-
   if (mode === "review") {
-    const history = getHistory();
-    const ids = [...new Set(history.filter((entry) => !entry.correct).map((entry) => entry.questionId))];
-    if (ids.length === 0) {
-      renderEmpty("Você ainda não tem erros salvos para revisar.");
-      elements.sessionSummary.textContent = "Resolva algumas questões e use a revisão depois.";
-      elements.sessionActions.classList.add("hidden");
-      elements.sessionProgress.classList.add("hidden");
-      return;
-    }
-    const payload = await fetchJson(`/api/questions?ids=${encodeURIComponent(ids.slice(0, limit).join(","))}`);
-    questions = payload.questions ?? [];
+    const ids = [...new Set(getHistory().filter((entry) => !entry.correct).map((entry) => entry.questionId))];
+    if (!ids.length) return showNoQuestions("Você ainda não tem erros salvos para revisar.", "Resolva algumas questões e use a revisão depois.");
+    questions = (await fetchJson(`/api/questions?ids=${encodeURIComponent(ids.slice(0, limit).join(","))}`)).questions ?? [];
   } else {
     const params = new URLSearchParams({ limit: String(limit) });
-    addMultiParam(params, "roles", getSelected(state.filterControls.roles));
-    addMultiParam(params, "exams", getSelected(state.filterControls.exams));
-    addMultiParam(params, "boards", getSelected(state.filterControls.boards));
-    addMultiParam(params, "subjects", getSelected(state.filterControls.subjects));
-    addMultiParam(params, "topics", getSelected(state.filterControls.topics));
-    addMultiParam(params, "years", getSelected(state.filterControls.years));
-    const payload = await fetchJson(`/api/questions?${params.toString()}`);
-    questions = payload.questions ?? [];
+    addMultiParam(params, "roles", getSelected(state.filterControls.roles)); addMultiParam(params, "exams", getSelected(state.filterControls.exams)); addMultiParam(params, "boards", getSelected(state.filterControls.boards)); addMultiParam(params, "subjects", getSelected(state.filterControls.subjects)); addMultiParam(params, "topics", getSelected(state.filterControls.topics)); addMultiParam(params, "years", getSelected(state.filterControls.years));
+    questions = (await fetchJson(`/api/questions?${params.toString()}`)).questions ?? [];
   }
+  if (!questions.length) return showNoQuestions("Nenhuma questão foi encontrada com os filtros atuais.", "Ajuste os filtros e tente novamente.");
+  startSession({ id: crypto.randomUUID(), name: sessionName, mode, startedAt: Date.now(), elapsedBeforePause: 0, paused: false, pauseStartedAt: null, targetTimeMs: getTargetTimeMs(mode, questions.length), filters: snapshotFilters(), count: questions.length }, questions, new Map());
+}
 
-  if (questions.length === 0) {
-    renderEmpty("Nenhuma questão foi encontrada com os filtros atuais.");
-    elements.sessionSummary.textContent = "Ajuste os filtros e tente novamente.";
-    elements.sessionActions.classList.add("hidden");
-    elements.sessionProgress.classList.add("hidden");
-    return;
-  }
-
-  state.currentSession = {
-    id: crypto.randomUUID(),
-    name: sessionName,
-    mode,
-    startedAt: Date.now(),
-    targetTimeMs: getTargetTimeMs(mode, questions.length),
-    filters: snapshotFilters(),
-    count: questions.length,
-    completed: false
-  };
-
+function startSession(session, questions, answers) {
+  state.currentSession = session;
   state.sessionQuestions = questions;
+  state.selectedAnswers = answers;
   state.showAnswers = false;
   state.questionTimerStarts = new Map(questions.map((question) => [question.id, Date.now()]));
-  elements.currentSessionName.textContent = sessionName;
-  elements.sessionModeLabel.textContent = modeLabel(mode);
-  elements.sessionTargetTime.textContent = formatDuration(state.currentSession.targetTimeMs);
+  elements.currentSessionName.textContent = session.name;
+  elements.sessionModeLabel.textContent = modeLabel(session.mode);
+  elements.sessionTargetTime.textContent = formatDuration(session.targetTimeMs);
   elements.showAnswers.textContent = "Mostrar gabarito";
+  elements.pauseSession.textContent = session.paused ? "Retomar" : "Pausar";
   startTimers();
   renderSession();
+  persistDraft();
 }
 
 function renderSession() {
   elements.questionList.className = "question-list";
   elements.questionList.innerHTML = "";
-
-  for (const question of state.sessionQuestions) {
+  state.sessionQuestions.forEach((question) => {
     const node = elements.template.content.firstElementChild.cloneNode(true);
     node.dataset.questionId = question.id;
     node.querySelector(".question-badges").textContent = `${question.organization} | ${question.board} | ${question.subject} | ${question.topic}`;
     node.querySelector(".question-title").textContent = `${question.targetRoles.join(" / ")} | ${question.examTitle} | ${question.year}`;
     node.querySelector(".question-id").textContent = question.id;
     node.querySelector(".question-statement").textContent = question.statement;
-    node.querySelector(".question-timer").textContent = formatDuration(getQuestionElapsed(question.id));
-
-    const optionsContainer = node.querySelector(".question-options");
-    for (const option of question.options) {
+    node.querySelector(".question-timer").textContent = formatDuration(getElapsed());
+    const options = node.querySelector(".question-options");
+    question.options.forEach((option) => {
       const label = document.createElement("label");
       label.className = "option";
-      label.innerHTML = `<input type="radio" name="${question.id}" value="${option.id}"><span><strong>${option.id}.</strong> ${option.text}</span>`;
-      label.querySelector("input").addEventListener("change", updateProgress);
-      optionsContainer.appendChild(label);
-    }
-
+      label.innerHTML = `<input type="radio" name="${question.id}" value="${option.id}" ${state.selectedAnswers.get(question.id) === option.id ? "checked" : ""}><span><strong>${option.id}.</strong> ${option.text}</span>`;
+      label.querySelector("input").addEventListener("change", (event) => { state.selectedAnswers.set(question.id, event.target.value); updateProgress(); persistDraft(); });
+      options.appendChild(label);
+    });
     const commentary = node.querySelector(".question-commentary");
     commentary.textContent = question.commentary;
     node.querySelector(".toggle-commentary").addEventListener("click", () => commentary.classList.toggle("hidden"));
-
-    if (state.showAnswers) {
-      revealAnswer(node, question, null);
-    }
-
+    if (state.showAnswers) revealAnswer(node, question, null);
     elements.questionList.appendChild(node);
-  }
-
-  const selectedSubjects = [...new Set(state.sessionQuestions.map((question) => question.subject))];
-  const selectedExams = [...new Set(state.sessionQuestions.map((question) => question.examTitle))];
-  elements.sessionSummary.textContent = `${state.sessionQuestions.length} questões | ${selectedSubjects.join(", ")} | ${selectedExams.join(" + ")}`;
+  });
+  const subjects = [...new Set(state.sessionQuestions.map((q) => q.subject))];
+  elements.sessionSummary.textContent = `${state.sessionQuestions.length} questões | ${subjects.join(", ")}`;
   elements.sessionActions.classList.remove("hidden");
   elements.sessionProgress.classList.remove("hidden");
   updateVisibleTimers();
   updateProgress();
 }
 
-function checkSession() {
-  if (state.sessionQuestions.length === 0) return;
-
-  const historyBatch = [];
-  let correctCount = 0;
-
-  for (const question of state.sessionQuestions) {
-    const card = document.querySelector(`[data-question-id="${question.id}"]`);
-    const selected = card.querySelector(`input[name="${question.id}"]:checked`);
-    const selectedValue = selected ? selected.value : null;
-    const isCorrect = selectedValue === question.answer;
-
-    if (isCorrect) correctCount += 1;
-
-    revealAnswer(card, question, selectedValue);
-    historyBatch.push({
-      questionId: question.id,
-      correct: isCorrect,
-      chosen: selectedValue,
-      at: new Date().toISOString(),
-      sessionName: state.currentSession?.name ?? "Sessão"
-    });
-  }
-
-  persistHistory(historyBatch);
-  refreshMetrics();
-
-  const score = percentage(correctCount, state.sessionQuestions.length);
-  const overtime = state.currentSession ? Math.max(0, Date.now() - state.currentSession.startedAt - state.currentSession.targetTimeMs) : 0;
-  elements.sessionSummary.textContent = `Resultado: ${correctCount}/${state.sessionQuestions.length} acertos (${score}%).${overtime > 0 ? ` | excedeu ${formatDuration(overtime)}` : ""}`;
-
-  if (state.currentSession) {
-    state.currentSession.completed = true;
-    state.currentSession.lastScore = score;
-    state.currentSession.finishedAt = Date.now();
-    saveSession(state.currentSession);
-    renderSavedSessions();
-  }
-}
-
-function revealAnswer(card, question, selectedValue) {
-  const result = card.querySelector(".question-result");
-  result.classList.remove("hidden", "correct", "incorrect");
-
-  const selected = selectedValue ?? card.querySelector(`input[name="${question.id}"]:checked`)?.value ?? null;
-  for (const optionNode of card.querySelectorAll(".option")) {
-    const radio = optionNode.querySelector("input");
-    optionNode.classList.remove("correct", "incorrect");
-    if (radio.value === question.answer) {
-      optionNode.classList.add("correct");
-    } else if (selected && radio.value === selected) {
-      optionNode.classList.add("incorrect");
-    }
-  }
-
-  if (!selected) {
-    result.textContent = `Sem resposta marcada. Gabarito: ${question.answer}.`;
-    return;
-  }
-
-  if (selected === question.answer) {
-    result.textContent = "Acertou.";
-    result.classList.add("correct");
-  } else {
-    result.textContent = `Errou. Gabarito: ${question.answer}.`;
-    result.classList.add("incorrect");
-  }
-}
-
-function toggleAnswers() {
-  if (state.sessionQuestions.length === 0) return;
-  state.showAnswers = !state.showAnswers;
-  elements.showAnswers.textContent = state.showAnswers ? "Ocultar gabarito" : "Mostrar gabarito";
-  renderSession();
-}
-
-function refreshMetrics() {
-  const history = getHistory();
-  const correctHistory = history.filter((entry) => entry.correct).length;
-  const uniqueWrongIds = new Set(history.filter((entry) => !entry.correct).map((entry) => entry.questionId));
-  elements.metricTotal.textContent = String(state.meta?.questions ?? 0);
-  elements.metricExams.textContent = String(state.meta?.exams ?? 0);
-  elements.metricSubjects.textContent = String(state.meta?.subjects ?? 0);
-  elements.metricAccuracy.textContent = history.length === 0 ? "0%" : `${percentage(correctHistory, history.length)}%`;
-  elements.metricReview.textContent = String(uniqueWrongIds.size);
-}
-
-function renderLibrary() {
-  if (state.library.length === 0) {
-    elements.libraryList.className = "library-grid empty-copy";
-    elements.libraryList.textContent = "Nenhum arquivo aberto cadastrado ainda.";
-    return;
-  }
-
-  elements.libraryList.className = "library-grid";
-  elements.libraryList.innerHTML = "";
-  for (const item of state.library) {
-    const node = elements.libraryItemTemplate.content.firstElementChild.cloneNode(true);
-    node.querySelector(".library-badges").textContent = `${item.organization} | ${item.board || "Base aberta"} | ${item.year}`;
-    node.querySelector(".library-type").textContent = item.type;
-    node.querySelector(".library-title").textContent = item.title;
-    node.querySelector(".library-description").textContent = item.description;
-    const link = node.querySelector(".library-link");
-    link.href = item.url;
-    link.textContent = item.type === "PDF" ? "Baixar PDF" : "Abrir página";
-    elements.libraryList.appendChild(node);
-  }
-}
-
-function startTimers() {
-  stopTimers();
-  elements.sessionTimer.textContent = "00:00";
-  state.timerHandle = window.setInterval(updateVisibleTimers, 1000);
-}
-
-function stopTimers() {
-  if (state.timerHandle) {
-    window.clearInterval(state.timerHandle);
-    state.timerHandle = null;
-  }
-}
-
-function updateVisibleTimers() {
+function togglePause() {
   if (!state.currentSession) return;
-  elements.sessionTimer.textContent = formatDuration(Date.now() - state.currentSession.startedAt);
-  for (const node of document.querySelectorAll("[data-question-id]")) {
-    const questionId = node.dataset.questionId;
-    const timerNode = node.querySelector(".question-timer");
-    if (timerNode) timerNode.textContent = formatDuration(getQuestionElapsed(questionId));
+  if (state.currentSession.paused) {
+    state.currentSession.startedAt = Date.now();
+    state.currentSession.paused = false;
+    state.currentSession.pauseStartedAt = null;
+    elements.pauseSession.textContent = "Pausar";
+    startTimers();
+  } else {
+    state.currentSession.elapsedBeforePause = getElapsed();
+    state.currentSession.paused = true;
+    state.currentSession.pauseStartedAt = Date.now();
+    elements.pauseSession.textContent = "Retomar";
+    stopTimers();
+    updateVisibleTimers();
   }
+  persistDraft();
 }
 
-function updateProgress() {
-  if (!state.currentSession || state.sessionQuestions.length === 0) {
-    elements.sessionProgress.classList.add("hidden");
-    return;
-  }
-
-  const answered = state.sessionQuestions.filter((question) => document.querySelector(`input[name="${question.id}"]:checked`)).length;
-  const total = state.sessionQuestions.length;
-  elements.progressLabel.textContent = `${answered} de ${total} respondidas`;
-  elements.progressDetail.textContent = answered === total ? "Sessão pronta para correção." : `Faltam ${total - answered} questões.`;
-  elements.progressBar.style.width = `${Math.round((answered / total) * 100)}%`;
-}
-
-function getQuestionElapsed(questionId) {
-  return Date.now() - (state.questionTimerStarts.get(questionId) ?? Date.now());
-}
-
-function getHistory() {
-  try {
-    return JSON.parse(localStorage.getItem(HISTORY_KEY) ?? "[]");
-  } catch {
-    return [];
-  }
-}
-
-function persistHistory(entries) {
-  const history = getHistory();
-  localStorage.setItem(HISTORY_KEY, JSON.stringify([...history, ...entries]));
-}
-
-function getSavedSessions() {
-  try {
-    return JSON.parse(localStorage.getItem(SAVED_SESSIONS_KEY) ?? "[]");
-  } catch {
-    return [];
-  }
-}
-
-function saveSession(session) {
-  const sessions = getSavedSessions().filter((item) => item.id !== session.id);
-  sessions.unshift(session);
-  localStorage.setItem(SAVED_SESSIONS_KEY, JSON.stringify(sessions.slice(0, 20)));
-}
-
-function renderSavedSessions() {
-  const sessions = getSavedSessions();
-  if (sessions.length === 0) {
-    elements.savedSessions.className = "saved-list empty-copy";
-    elements.savedSessions.textContent = "Nenhum simulado salvo ainda.";
-    return;
-  }
-
-  elements.savedSessions.className = "saved-list";
-  elements.savedSessions.innerHTML = "";
-  for (const session of sessions) {
-    const node = elements.savedSessionTemplate.content.firstElementChild.cloneNode(true);
-    node.querySelector(".saved-session-name").textContent = session.name;
-    node.querySelector(".saved-session-meta").textContent = `${modeLabel(session.mode)} | ${session.count} questões | ${session.lastScore ?? "--"}%`;
-    node.querySelector(".load-session-button").addEventListener("click", () => loadSavedSession(session));
-    elements.savedSessions.appendChild(node);
-  }
-}
-
-function loadSavedSession(session) {
-  restoreFilters(session.filters);
-  elements.sessionName.value = session.name;
-  elements.modeFilter.value = session.mode;
-  elements.countFilter.value = String(Math.min(Math.max(session.count, 5), 60));
-  elements.countValue.textContent = `${elements.countFilter.value} questões`;
-  generateSession();
-}
-
-function snapshotFilters() {
-  return {
-    roles: getSelected(state.filterControls.roles),
-    exams: getSelected(state.filterControls.exams),
-    boards: getSelected(state.filterControls.boards),
-    subjects: getSelected(state.filterControls.subjects),
-    topics: getSelected(state.filterControls.topics),
-    years: getSelected(state.filterControls.years)
-  };
-}
-
-function restoreFilters(filters) {
-  for (const [key, values] of Object.entries(filters ?? {})) {
-    if (state.filterControls[key]) {
-      state.filterControls[key].selected = new Set(values);
-      renderSearchableSelect(state.filterControls[key]);
-    }
-  }
-  syncTopicOptions();
-}
-
-function resetFilters() {
-  for (const control of Object.values(state.filterControls)) {
-    control.selected.clear();
-    control.searchTerm = "";
-    control.input.value = "";
-    control.allowedValues = control === state.filterControls.topics ? null : control.allowedValues;
-    renderSearchableSelect(control);
-  }
-  elements.modeFilter.value = "practice";
-  elements.sessionName.value = "";
-  elements.countFilter.value = "10";
-  elements.countValue.textContent = "10 questões";
-  state.sessionQuestions = [];
-  state.currentSession = null;
-  stopTimers();
-  closeAllDropdowns();
-  elements.currentSessionName.textContent = "Nenhuma sessão iniciada";
-  elements.sessionModeLabel.textContent = "-";
-  elements.sessionTimer.textContent = "00:00";
-  elements.sessionTargetTime.textContent = "-";
-  elements.progressBar.style.width = "0%";
-  elements.sessionProgress.classList.add("hidden");
-  renderEmpty("Filtros limpos. Gere um novo bloco.");
-  elements.sessionSummary.textContent = "Nenhum bloco gerado ainda.";
-  elements.sessionActions.classList.add("hidden");
-}
-
-function renderEmpty(message) {
-  elements.questionList.className = "question-list empty-state";
-  elements.questionList.textContent = message;
-}
-
-function addMultiParam(params, key, values) {
-  if (values.length > 0) params.set(key, values.join(","));
-}
-
-function getSelected(control) {
-  return [...control.selected];
-}
-
-function modeLabel(mode) {
-  return {
-    practice: "Questões",
-    exam: "Simulado",
-    proof: "Prova",
-    review: "Revisão"
-  }[mode] ?? mode;
-}
-
-function defaultSessionName() {
-  const selectedSubjects = getSelected(state.filterControls.subjects);
-  const selectedExams = getSelected(state.filterControls.exams);
-  if (selectedSubjects.length > 0) return `${modeLabel(elements.modeFilter.value)} - ${selectedSubjects.join(" + ")}`;
-  if (selectedExams.length > 0) return `${modeLabel(elements.modeFilter.value)} - ${selectedExams[0]}`;
-  return `${modeLabel(elements.modeFilter.value)} ${new Date().toLocaleDateString("pt-BR")}`;
-}
-
-function getTargetTimeMs(mode, questionCount) {
-  const minutesPerQuestion = { practice: 2.5, exam: 3, proof: 3.5, review: 2 }[mode] ?? 3;
-  return Math.round(questionCount * minutesPerQuestion * 60 * 1000);
-}
-
-function formatDuration(ms) {
-  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  return hours > 0
-    ? `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
-    : `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
-}
-
-function percentage(value, total) {
-  return total === 0 ? 0 : Math.round((value / total) * 100);
-}
-
-async function fetchJson(url) {
-  const response = await fetch(url, { cache: "no-store" });
-  if (!response.ok) throw new Error(`Falha ao carregar ${url}`);
-  return response.json();
-}
-
-function escapeHtml(value) {
-  return String(value)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
+function checkSession() { if (!state.sessionQuestions.length) return; let correct = 0; const batch = []; state.sessionQuestions.forEach((question) => { const card = document.querySelector(`[data-question-id="${question.id}"]`); const selected = state.selectedAnswers.get(question.id) ?? null; const ok = selected === question.answer; if (ok) correct += 1; revealAnswer(card, question, selected); batch.push({ questionId: question.id, correct: ok, chosen: selected, at: new Date().toISOString(), sessionName: state.currentSession?.name ?? "Sessão" }); }); persistHistory(batch); refreshMetrics(); const score = percentage(correct, state.sessionQuestions.length); elements.sessionSummary.textContent = `Resultado: ${correct}/${state.sessionQuestions.length} acertos (${score}%).`; localStorage.removeItem(DRAFT_KEY); }
+function revealAnswer(card, question, selectedValue) { const result = card.querySelector(".question-result"); result.classList.remove("hidden", "correct", "incorrect"); const selected = selectedValue ?? state.selectedAnswers.get(question.id) ?? null; card.querySelectorAll(".option").forEach((optionNode) => { const radio = optionNode.querySelector("input"); optionNode.classList.remove("correct", "incorrect"); if (radio.value === question.answer) optionNode.classList.add("correct"); else if (selected && radio.value === selected) optionNode.classList.add("incorrect"); }); if (!selected) { result.textContent = `Sem resposta marcada. Gabarito: ${question.answer}.`; return; } result.textContent = selected === question.answer ? "Acertou." : `Errou. Gabarito: ${question.answer}.`; result.classList.add(selected === question.answer ? "correct" : "incorrect"); }
+function toggleAnswers() { if (!state.sessionQuestions.length) return; state.showAnswers = !state.showAnswers; elements.showAnswers.textContent = state.showAnswers ? "Ocultar gabarito" : "Mostrar gabarito"; renderSession(); }
+function showNoQuestions(message, summary) { renderEmpty(message); elements.sessionSummary.textContent = summary; elements.sessionActions.classList.add("hidden"); elements.sessionProgress.classList.add("hidden"); }
+function refreshMetrics() { const history = getHistory(); const correct = history.filter((e) => e.correct).length; const wrong = new Set(history.filter((e) => !e.correct).map((e) => e.questionId)); elements.metricTotal.textContent = state.meta?.questions ?? 0; elements.metricExams.textContent = state.meta?.exams ?? 0; elements.metricSubjects.textContent = state.meta?.subjects ?? 0; elements.metricAccuracy.textContent = history.length ? `${percentage(correct, history.length)}%` : "0%"; elements.metricReview.textContent = wrong.size; }
+function renderResources(target, items) { if (!items.length) { target.className = `${target.id === "news-list" ? "news-list" : "library-list"} empty-copy`; target.textContent = "Nenhum item cadastrado."; return; } target.className = target.id === "news-list" ? "news-list" : "library-list"; target.innerHTML = ""; items.forEach((item) => { const node = elements.resourceTemplate.content.firstElementChild.cloneNode(true); node.querySelector(".resource-meta").textContent = `${item.organization} | ${item.type} | ${item.year}`; node.querySelector(".resource-title").textContent = item.title; node.querySelector(".resource-description").textContent = item.description; const link = node.querySelector(".resource-link"); link.href = item.url; link.textContent = item.type === "PDF" ? "Abrir PDF" : "Abrir fonte"; target.appendChild(node); }); }
+function startTimers() { stopTimers(); state.timerHandle = window.setInterval(updateVisibleTimers, 1000); updateVisibleTimers(); }
+function stopTimers() { if (state.timerHandle) window.clearInterval(state.timerHandle); state.timerHandle = null; }
+function updateVisibleTimers() { if (!state.currentSession) return; const elapsed = getElapsed(); elements.sessionTimer.textContent = formatDuration(elapsed); document.querySelectorAll(".question-timer").forEach((node) => node.textContent = formatDuration(elapsed)); }
+function getElapsed() { if (!state.currentSession) return 0; return state.currentSession.paused ? state.currentSession.elapsedBeforePause : state.currentSession.elapsedBeforePause + (Date.now() - state.currentSession.startedAt); }
+function updateProgress() { if (!state.currentSession) return; const answered = state.sessionQuestions.filter((q) => state.selectedAnswers.has(q.id)).length; const total = state.sessionQuestions.length; elements.progressLabel.textContent = `${answered} de ${total} respondidas`; elements.progressDetail.textContent = answered === total ? "Sessão pronta para correção." : `Faltam ${total - answered} questões.`; elements.progressBar.style.width = `${total ? Math.round((answered / total) * 100) : 0}%`; }
+function persistDraft() { if (!state.currentSession || !state.sessionQuestions.length) return; localStorage.setItem(DRAFT_KEY, JSON.stringify({ session: { ...state.currentSession, elapsedBeforePause: getElapsed(), startedAt: Date.now(), paused: state.currentSession.paused }, questionIds: state.sessionQuestions.map((q) => q.id), answers: Object.fromEntries(state.selectedAnswers) })); }
+async function restoreDraft() { try { const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "null"); if (!draft?.questionIds?.length) return; const payload = await fetchJson(`/api/questions?ids=${encodeURIComponent(draft.questionIds.join(","))}`); const questions = payload.questions ?? []; if (!questions.length) return; startSession(draft.session, questions, new Map(Object.entries(draft.answers ?? {}))); } catch { localStorage.removeItem(DRAFT_KEY); } }
+function getHistory() { try { return JSON.parse(localStorage.getItem(HISTORY_KEY) ?? "[]"); } catch { return []; } }
+function persistHistory(entries) { localStorage.setItem(HISTORY_KEY, JSON.stringify([...getHistory(), ...entries])); }
+function getSavedSessions() { try { return JSON.parse(localStorage.getItem(SAVED_SESSIONS_KEY) ?? "[]"); } catch { return []; } }
+function renderSavedSessions() { const sessions = getSavedSessions(); if (!sessions.length) { elements.savedSessions.className = "saved-list empty-copy"; elements.savedSessions.textContent = "Nenhum simulado salvo ainda."; return; } elements.savedSessions.className = "saved-list"; elements.savedSessions.innerHTML = ""; sessions.forEach((session) => { const node = elements.savedSessionTemplate.content.firstElementChild.cloneNode(true); node.querySelector(".saved-session-name").textContent = session.name; node.querySelector(".saved-session-meta").textContent = `${modeLabel(session.mode)} | ${session.count} questões`; node.querySelector(".load-session-button").addEventListener("click", () => { restoreFilters(session.filters); elements.sessionName.value = session.name; elements.modeFilter.value = session.mode; elements.countFilter.value = String(Math.min(Math.max(session.count, 5), 60)); elements.countValue.textContent = `${elements.countFilter.value} questões`; generateSession(); }); elements.savedSessions.appendChild(node); }); }
+function snapshotFilters() { return { roles: getSelected(state.filterControls.roles), exams: getSelected(state.filterControls.exams), boards: getSelected(state.filterControls.boards), subjects: getSelected(state.filterControls.subjects), topics: getSelected(state.filterControls.topics), years: getSelected(state.filterControls.years) }; }
+function restoreFilters(filters) { Object.entries(filters ?? {}).forEach(([key, values]) => { if (state.filterControls[key]) { state.filterControls[key].selected = new Set(values); renderSearchableSelect(state.filterControls[key]); } }); syncTopicOptions(); }
+function resetFilters() { Object.values(state.filterControls).forEach((control) => { control.selected.clear(); control.searchTerm = ""; control.input.value = ""; if (control === state.filterControls.topics) control.allowedValues = null; renderSearchableSelect(control); }); elements.modeFilter.value = "practice"; elements.sessionName.value = ""; elements.countFilter.value = "10"; elements.countValue.textContent = "10 questões"; state.sessionQuestions = []; state.currentSession = null; state.selectedAnswers.clear(); stopTimers(); closeAllDropdowns(); localStorage.removeItem(DRAFT_KEY); elements.currentSessionName.textContent = "Nenhuma sessão iniciada"; elements.sessionModeLabel.textContent = "-"; elements.sessionTimer.textContent = "00:00"; elements.sessionTargetTime.textContent = "-"; elements.progressBar.style.width = "0%"; elements.sessionProgress.classList.add("hidden"); elements.sessionActions.classList.add("hidden"); renderEmpty("Filtros limpos. Gere um novo bloco."); elements.sessionSummary.textContent = "Nenhum bloco gerado ainda."; }
+function openAuth(mode) { elements.authMode.value = mode; elements.authTitle.textContent = mode === "register" ? "Criar conta" : "Entrar"; elements.authKicker.textContent = mode === "register" ? "Cadastro" : "Conta"; elements.submitAuth.textContent = mode === "register" ? "Criar conta" : "Entrar"; elements.nameField.classList.toggle("hidden", mode !== "register"); elements.authMessage.textContent = ""; elements.authDialog.showModal(); }
+async function submitAuth(event) { event.preventDefault(); const mode = elements.authMode.value; const body = { email: elements.authEmail.value.trim(), password: elements.authPassword.value }; if (mode === "register") body.name = elements.authName.value.trim(); try { const payload = await postJson(`/api/auth/${mode}`, body); state.user = payload.user; renderAuthState(); elements.authDialog.close(); } catch (error) { elements.authMessage.textContent = error.message; elements.authMessage.className = "form-message error"; } }
+async function logout() { await postJson("/api/auth/logout", {}); state.user = null; renderAuthState(); }
+function renderAuthState() { const user = state.user; elements.userStatus.textContent = user ? `${user.name || user.email}${user.role === "admin" ? " | Admin" : ""}` : "Visitante"; elements.openLogin.classList.toggle("hidden", !!user); elements.openRegister.classList.toggle("hidden", !!user); elements.logoutButton.classList.toggle("hidden", !user); elements.adminButton.classList.toggle("hidden", user?.role !== "admin"); }
+async function openAdmin() { elements.adminDialog.showModal(); elements.adminUsers.textContent = "Carregando usuários..."; try { const payload = await fetchJson("/api/admin/users"); elements.adminUsers.className = "admin-users"; elements.adminUsers.innerHTML = ""; payload.users.forEach((user) => { const row = document.createElement("article"); row.className = "resource-card"; row.innerHTML = `<h3>${escapeHtml(user.name || user.email)}</h3><p class="resource-description">${escapeHtml(user.email)} | ${escapeHtml(user.role)} | ${escapeHtml(user.created_at)}</p>`; elements.adminUsers.appendChild(row); }); } catch (error) { elements.adminUsers.textContent = error.message; } }
+function renderEmpty(message) { elements.questionList.className = "question-list empty-state"; elements.questionList.textContent = message; }
+function addMultiParam(params, key, values) { if (values.length) params.set(key, values.join(",")); }
+function getSelected(control) { return [...control.selected]; }
+function modeLabel(mode) { return { practice: "Questões", exam: "Simulado", proof: "Prova", review: "Revisão" }[mode] ?? mode; }
+function defaultSessionName() { const subjects = getSelected(state.filterControls.subjects); if (subjects.length) return `${modeLabel(elements.modeFilter.value)} - ${subjects.join(" + ")}`; return `${modeLabel(elements.modeFilter.value)} ${new Date().toLocaleDateString("pt-BR")}`; }
+function getTargetTimeMs(mode, count) { return Math.round(count * ({ practice: 2.5, exam: 3, proof: 3.5, review: 2 }[mode] ?? 3) * 60 * 1000); }
+function formatDuration(ms) { const seconds = Math.max(0, Math.floor(ms / 1000)); const h = Math.floor(seconds / 3600); const m = Math.floor((seconds % 3600) / 60); const s = seconds % 60; return h ? `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}` : `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`; }
+function percentage(value, total) { return total ? Math.round((value / total) * 100) : 0; }
+async function fetchJson(url) { const response = await fetch(url, { cache: "no-store", credentials: "same-origin" }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || `Falha ao carregar ${url}`); return data; }
+async function postJson(url, body) { const response = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || "Operação não concluída."); return data; }
+function escapeHtml(value) { return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;"); }

@@ -1,79 +1,51 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>AprovadosQuestoes</title>
-    <meta name="description" content="Plataforma de estudo para concursos com simulados nomeados, filtros múltiplos com busca, cronômetro, biblioteca de provas em PDF e trilhas por edital.">
+    <title>Aprovados Questões</title>
+    <meta name="description" content="Plataforma de estudo para concursos com filtros pesquisáveis, simulados, cronômetro, notícias, editais e provas.">
     <link rel="stylesheet" href="./styles.css">
   </head>
   <body>
-    <div class="page-shell">
-      <header class="topbar">
-        <div class="brand-block">
-          <p class="brand-kicker">Plataforma de questões</p>
-          <h1>AprovadosQuestoes</h1>
-          <p class="brand-copy">Monte baterias por cargo, prova, banca, disciplina e assunto, com trilhas direcionadas para PF, ABIN e INCA Radioterapia.</p>
+    <div class="app-frame">
+      <header class="app-header">
+        <div class="brand-area">
+          <strong class="brand-name">Aprovados Questões</strong>
+          <span class="brand-subtitle">PF, ABIN, INCA Radioterapia, saúde RJ e tecnologia</span>
         </div>
-        <div class="topbar-actions">
-          <div class="search-card">
-            <label class="search-label" for="session-name">Nome do seu treino</label>
-            <input id="session-name" class="search-input" type="text" maxlength="80" placeholder="Ex.: INCA Radioterapia - revisão de física">
-          </div>
-          <div class="quick-stats">
-            <article class="quick-stat">
-              <span>Base protegida</span>
-              <strong>Worker + D1</strong>
-            </article>
-            <article class="quick-stat">
-              <span>Modo de estudo</span>
-              <strong>Questões, simulados e provas</strong>
-            </article>
-          </div>
-        </div>
+        <nav class="user-bar" aria-label="Área do usuário">
+          <span id="user-status" class="user-status">Visitante</span>
+          <button id="open-login" class="ghost-button" type="button">Entrar</button>
+          <button id="open-register" class="primary-button" type="button">Criar conta</button>
+          <button id="admin-button" class="ghost-button hidden" type="button">Admin</button>
+          <button id="logout-button" class="ghost-button hidden" type="button">Sair</button>
+        </nav>
       </header>
 
-      <section class="hero-grid">
-        <article class="hero-panel hero-primary">
-          <p class="eyebrow">Estudo guiado</p>
-          <h2>Uma mesa de treino com aparência de plataforma profissional</h2>
-          <p>Escolha mais de um cargo, mais de uma banca e mais de uma prova. Quando você marcar uma disciplina, os assuntos serão filtrados automaticamente para mostrar apenas o que faz sentido para aquele eixo.</p>
-          <div class="hero-pills">
-            <span>Filtros com busca</span>
-            <span>Cronômetro por sessão</span>
-            <span>Cronômetro por questão</span>
-            <span>Revisão de erros</span>
-          </div>
-        </article>
-        <article class="hero-panel hero-secondary">
-          <p class="eyebrow">Trilhas em destaque</p>
-          <div class="trail-list">
-            <div>
-              <strong>INCA Radioterapia</strong>
-              <small>Física, radioproteção, imagem digital, técnicas, legislação e SUS oncológico.</small>
-            </div>
-            <div>
-              <strong>PF Agente</strong>
-              <small>Português, penal, processual penal, informática e lógica com foco de banca.</small>
-            </div>
-            <div>
-              <strong>ABIN</strong>
-              <small>Área 8, Área 9 e Agente com filtros cruzados por assunto e banca.</small>
-            </div>
-          </div>
-        </article>
+      <section class="dashboard-strip">
+        <article class="metric-card"><span>Questões</span><strong id="metric-total">0</strong></article>
+        <article class="metric-card"><span>Provas</span><strong id="metric-exams">0</strong></article>
+        <article class="metric-card"><span>Disciplinas</span><strong id="metric-subjects">0</strong></article>
+        <article class="metric-card"><span>Acertos</span><strong id="metric-accuracy">0%</strong></article>
+        <article class="metric-card"><span>Revisão</span><strong id="metric-review">0</strong></article>
       </section>
 
       <main class="workspace-grid">
-        <aside class="sidebar-column">
+        <aside class="planner-column">
           <section class="panel planner-panel">
-            <div class="panel-title-row">
+            <div class="panel-heading">
               <div>
                 <p class="section-kicker">Planejador</p>
-                <h2>Monte sua bateria</h2>
+                <h1>Monte sua bateria</h1>
               </div>
               <button id="reset-filters" class="ghost-button" type="button">Limpar</button>
             </div>
+
+            <label class="field">
+              <span>Nome do treino</span>
+              <input id="session-name" class="text-input" type="text" maxlength="80" placeholder="Ex.: INCA Radioterapia - revisão de física">
+            </label>
 
             <div class="two-columns">
               <label class="field">
@@ -85,7 +57,6 @@
                   <option value="review">Revisão de erros</option>
                 </select>
               </label>
-
               <label class="field">
                 <span>Quantidade</span>
                 <input id="count-filter" type="range" min="5" max="60" step="5" value="10">
@@ -94,98 +65,45 @@
             </div>
 
             <div class="filter-grid">
-              <section class="field filter-field">
-                <span>Cargos</span>
-                <div id="role-filter" class="search-select"></div>
-              </section>
-              <section class="field filter-field">
-                <span>Provas e trilhas</span>
-                <div id="exam-filter" class="search-select"></div>
-              </section>
-              <section class="field filter-field">
-                <span>Bancas</span>
-                <div id="board-filter" class="search-select"></div>
-              </section>
-              <section class="field filter-field">
-                <span>Disciplinas</span>
-                <div id="subject-filter" class="search-select"></div>
-              </section>
-              <section class="field filter-field">
-                <span>Assuntos</span>
-                <div id="topic-filter" class="search-select"></div>
-              </section>
-              <section class="field filter-field">
-                <span>Anos</span>
-                <div id="year-filter" class="search-select"></div>
-              </section>
+              <section class="field"><span>Cargos</span><div id="role-filter" class="search-select"></div></section>
+              <section class="field"><span>Provas e trilhas</span><div id="exam-filter" class="search-select"></div></section>
+              <section class="field"><span>Bancas</span><div id="board-filter" class="search-select"></div></section>
+              <section class="field"><span>Disciplinas</span><div id="subject-filter" class="search-select"></div></section>
+              <section class="field"><span>Assuntos</span><div id="topic-filter" class="search-select"></div></section>
+              <section class="field"><span>Anos</span><div id="year-filter" class="search-select"></div></section>
             </div>
 
-            <div class="action-stack">
-              <button id="generate-session" class="primary-button" type="button">Gerar sessão</button>
-            </div>
-
-            <section class="notes-card">
-              <h3>Como isso funciona</h3>
-              <p>Se você selecionar a disciplina Radioterapia, os assuntos passam a mostrar apenas o conjunto relacionado a radioterapia e radiologia. O mesmo vale para qualquer outro eixo.</p>
-            </section>
+            <button id="generate-session" class="primary-button full-button" type="button">Gerar sessão</button>
           </section>
 
           <section class="panel saved-panel">
-            <div class="panel-title-row compact">
-              <div>
-                <p class="section-kicker">Biblioteca</p>
-                <h2>Sessões salvas</h2>
-              </div>
-            </div>
+            <div class="panel-heading compact"><div><p class="section-kicker">Biblioteca</p><h2>Sessões salvas</h2></div></div>
             <div id="saved-sessions" class="saved-list empty-copy">Nenhum simulado salvo ainda.</div>
           </section>
         </aside>
 
-        <section class="content-column">
-          <section class="panel metrics-panel">
-            <div class="metrics-grid">
-              <article class="metric-card"><span>Questões</span><strong id="metric-total">0</strong></article>
-              <article class="metric-card"><span>Provas</span><strong id="metric-exams">0</strong></article>
-              <article class="metric-card"><span>Disciplinas</span><strong id="metric-subjects">0</strong></article>
-              <article class="metric-card"><span>Acertos</span><strong id="metric-accuracy">0%</strong></article>
-              <article class="metric-card"><span>Revisão</span><strong id="metric-review">0</strong></article>
-            </div>
-          </section>
-
-          <section class="panel current-session-panel">
-            <div class="panel-title-row session-head-row">
-              <div>
+        <section class="main-column">
+          <section class="panel session-panel">
+            <div class="session-header">
+              <div class="session-title-block">
                 <p class="section-kicker">Treino ativo</p>
                 <h2 id="current-session-name">Nenhuma sessão iniciada</h2>
                 <p id="session-summary">Escolha os filtros e gere sua sessão.</p>
               </div>
-              <div class="timer-group">
-                <article class="timer-card">
-                  <span>Tempo da sessão</span>
-                  <strong id="session-timer">00:00</strong>
-                </article>
-                <article class="timer-card">
-                  <span>Tempo-alvo</span>
-                  <strong id="session-target-time">-</strong>
-                </article>
-                <article class="timer-card">
-                  <span>Tipo</span>
-                  <strong id="session-mode-label">-</strong>
-                </article>
+              <div class="timer-grid">
+                <article class="timer-card"><span>Sessão</span><strong id="session-timer">00:00</strong></article>
+                <article class="timer-card"><span>Meta</span><strong id="session-target-time">-</strong></article>
+                <article class="timer-card"><span>Tipo</span><strong id="session-mode-label">-</strong></article>
               </div>
             </div>
 
             <div id="session-progress" class="session-progress hidden">
-              <div class="progress-copy">
-                <strong id="progress-label">0 de 0 respondidas</strong>
-                <span id="progress-detail">Nenhuma resposta marcada ainda.</span>
-              </div>
-              <div class="progress-bar-track">
-                <div id="progress-bar" class="progress-bar-fill"></div>
-              </div>
+              <div class="progress-copy"><strong id="progress-label">0 de 0 respondidas</strong><span id="progress-detail">Nenhuma resposta marcada ainda.</span></div>
+              <div class="progress-bar-track"><div id="progress-bar" class="progress-bar-fill"></div></div>
             </div>
 
             <div id="session-actions" class="session-actions hidden">
+              <button id="pause-session" class="ghost-button" type="button">Pausar</button>
               <button id="check-session" class="primary-button" type="button">Corrigir sessão</button>
               <button id="new-session" class="ghost-button" type="button">Novo sorteio</button>
               <button id="show-answers" class="ghost-button" type="button">Mostrar gabarito</button>
@@ -194,64 +112,58 @@
             <div id="question-list" class="question-list empty-state">Gere seu primeiro bloco de estudo para começar.</div>
           </section>
 
-          <section class="panel library-panel">
-            <div class="panel-title-row compact">
-              <div>
-                <p class="section-kicker">Biblioteca aberta</p>
-                <h2>Provas, editais e PDFs</h2>
-              </div>
-            </div>
-            <div id="library-list" class="library-grid empty-copy">Carregando biblioteca de arquivos...</div>
+          <section class="content-grid">
+            <section class="panel news-panel">
+              <div class="panel-heading compact"><div><p class="section-kicker">Atualizações reais</p><h2>Notícias e concursos monitorados</h2></div></div>
+              <div id="news-list" class="news-list empty-copy">Carregando notícias...</div>
+            </section>
+            <section class="panel library-panel">
+              <div class="panel-heading compact"><div><p class="section-kicker">Arquivos</p><h2>Provas, editais e PDFs</h2></div></div>
+              <div id="library-list" class="library-list empty-copy">Carregando biblioteca...</div>
+            </section>
           </section>
         </section>
       </main>
     </div>
 
+    <dialog id="auth-dialog" class="auth-dialog">
+      <form id="auth-form" method="dialog" class="auth-box">
+        <div class="panel-heading compact">
+          <div><p class="section-kicker" id="auth-kicker">Conta</p><h2 id="auth-title">Entrar</h2></div>
+          <button class="ghost-button" value="cancel" type="button" id="close-auth">Fechar</button>
+        </div>
+        <input id="auth-mode" type="hidden" value="login">
+        <label id="name-field" class="field hidden"><span>Nome</span><input id="auth-name" class="text-input" autocomplete="name"></label>
+        <label class="field"><span>E-mail</span><input id="auth-email" class="text-input" type="email" autocomplete="email" required></label>
+        <label class="field"><span>Senha</span><input id="auth-password" class="text-input" type="password" autocomplete="current-password" required></label>
+        <p class="form-hint">Use pelo menos 10 caracteres com maiúscula, minúscula, número e símbolo.</p>
+        <p id="auth-message" class="form-message"></p>
+        <button id="submit-auth" class="primary-button full-button" type="submit">Entrar</button>
+      </form>
+    </dialog>
+
+    <dialog id="admin-dialog" class="auth-dialog">
+      <section class="auth-box">
+        <div class="panel-heading compact">
+          <div><p class="section-kicker">Admin</p><h2>Usuários cadastrados</h2></div>
+          <button id="close-admin" class="ghost-button" type="button">Fechar</button>
+        </div>
+        <div id="admin-users" class="admin-users empty-copy">Carregando usuários...</div>
+      </section>
+    </dialog>
+
     <template id="question-template">
       <article class="question-card">
-        <header class="question-topline">
-          <div>
-            <p class="question-badges"></p>
-            <h3 class="question-title"></h3>
-          </div>
-          <div class="question-side-meta">
-            <span class="question-id"></span>
-            <span class="question-timer">00:00</span>
-          </div>
-        </header>
+        <header class="question-topline"><div><p class="question-badges"></p><h3 class="question-title"></h3></div><div class="question-side-meta"><span class="question-id"></span><span class="question-timer">00:00</span></div></header>
         <p class="question-statement"></p>
         <div class="question-options" role="radiogroup"></div>
-        <div class="question-footer">
-          <button class="ghost-button toggle-commentary" type="button">Ver comentário</button>
-          <p class="question-result hidden"></p>
-        </div>
+        <div class="question-footer"><button class="ghost-button toggle-commentary" type="button">Ver comentário</button><p class="question-result hidden"></p></div>
         <div class="question-commentary hidden"></div>
       </article>
     </template>
 
-    <template id="saved-session-template">
-      <article class="saved-session-card">
-        <div>
-          <h3 class="saved-session-name"></h3>
-          <p class="saved-session-meta"></p>
-        </div>
-        <button class="ghost-button load-session-button" type="button">Reabrir</button>
-      </article>
-    </template>
-
-    <template id="library-item-template">
-      <article class="library-card">
-        <div class="library-card-top">
-          <p class="library-badges"></p>
-          <span class="library-type"></span>
-        </div>
-        <h3 class="library-title"></h3>
-        <p class="library-description"></p>
-        <div class="library-actions">
-          <a class="primary-button library-link" href="#" target="_blank" rel="noopener noreferrer">Abrir arquivo</a>
-        </div>
-      </article>
-    </template>
+    <template id="saved-session-template"><article class="saved-session-card"><div><h3 class="saved-session-name"></h3><p class="saved-session-meta"></p></div><button class="ghost-button load-session-button" type="button">Reabrir</button></article></template>
+    <template id="resource-template"><article class="resource-card"><p class="resource-meta"></p><h3 class="resource-title"></h3><p class="resource-description"></p><a class="resource-link" target="_blank" rel="noopener noreferrer">Abrir fonte</a></article></template>
 
     <script type="module" src="./app.js"></script>
   </body>

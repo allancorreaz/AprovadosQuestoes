@@ -1,9 +1,9 @@
-﻿import fs from "node:fs/promises";
+import fs from "node:fs/promises";
 import path from "node:path";
 
 const root = process.cwd();
 const dist = path.join(root, "dist");
-const filesToCopy = ["index.html", "styles.css", "app.js", "library.json"];
+const filesToCopy = ["index.html", "styles.css", "app.js", "library.json", "news.json"];
 
 async function main() {
   await fs.rm(dist, { recursive: true, force: true });
@@ -28,3 +28,4 @@ main().catch((error) => {
   console.error(error);
   process.exitCode = 1;
 });
+

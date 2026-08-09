@@ -1,4 +1,4 @@
-﻿# AprovadosQuestoes
+# AprovadosQuestoes
 
 AprovadosQuestoes e uma plataforma de estudo para concursos com foco em questoes por banca, cargo, disciplina, assunto, ano e prova, com trilhas dedicadas para PF, ABIN e INCA Radioterapia.
 
@@ -204,3 +204,28 @@ Na geracao mais recente, a base consolidada local chegou a:
 - importador real de novos pacotes JSON em `data/imports/`
 - ranking por disciplina, banca e assunto
 - provas em modo tela cheia
+
+## Login, contas e administrador
+
+A aplicação possui uma primeira camada funcional de autenticação no Cloudflare Worker:
+
+- cadastro com e-mail, nome e senha forte;
+- senha armazenada com sal e hash PBKDF2;
+- sessão por cookie `HttpOnly`, `Secure` e `SameSite=Lax`;
+- painel administrativo para listar usuários cadastrados.
+
+Para uma conta nascer como administradora, configure o segredo `ADMIN_EMAIL` no Cloudflare antes de criar a conta:
+
+```bash
+wrangler secret put ADMIN_EMAIL
+```
+
+Digite o e-mail do administrador quando o Wrangler pedir o valor. O segredo não fica no GitHub.
+
+## Notícias e fontes oficiais
+
+A página inicial lê `news.json` e `library.json`. Os itens cadastrados devem usar fontes oficiais ou páginas públicas confiáveis. Nesta versão foram adicionadas referências para RioSaúde, Prefeitura do Rio, SMS Rio, FGV/TJRJ, FGV/MPRJ, Dataprev e Serpro.
+
+## Cronômetro persistente
+
+O simulado ativo é salvo no navegador em `localStorage`. Ao recarregar a página, a sessão, respostas marcadas, tempo decorrido e estado pausado/ativo são restaurados.

@@ -1,4 +1,4 @@
-﻿{
+{
   "generatedAt": "2026-08-09",
   "items": [
     {
@@ -9,57 +9,57 @@
       "year": 2026,
       "type": "PDF",
       "url": "https://concursosintec.org.br/processo-seletivo/inca-instituto-nacional-de-cancer/edital/004-2026/publicacao/edital/",
-      "description": "Edital oficial da especializacao tecnica com foco em radioterapia e citopatologia. Use como base dos assuntos e para conferencias rapidas."
+      "description": "Edital oficial da especialização técnica com foco em radioterapia e citopatologia."
     },
     {
       "id": "pf-provas-anteriores",
-      "title": "Policia Federal - Provas e gabaritos anteriores",
-      "organization": "Policia Federal",
+      "title": "Polícia Federal - Provas e gabaritos anteriores",
+      "organization": "Polícia Federal",
       "board": "Diversos",
       "year": 2026,
-      "type": "Pagina oficial",
+      "type": "Página oficial",
       "url": "https://www.gov.br/pf/pt-br/acesso-a-informacao/servidores/concursos/provas-e-gabaritos-de-concursos-anteriores",
-      "description": "Biblioteca oficial da PF com pastas de provas e gabaritos de concursos anteriores, incluindo Agente de Policia Federal."
+      "description": "Biblioteca oficial da PF com provas e gabaritos de concursos anteriores."
     },
     {
-      "id": "pf-edital-agente-2009",
-      "title": "Agente de Policia Federal - Edital 15/2009",
-      "organization": "Policia Federal",
-      "board": "Cespe/Cebraspe",
-      "year": 2009,
-      "type": "PDF",
-      "url": "https://www.gov.br/pf/pt-br/acesso-a-informacao/servidores/concursos/edital/agente-de-policia-federal-2009/edital-1/view",
-      "description": "Abertura oficial do concurso de Agente da PF de 2009, util para cruzar historico de cobrancas e estrutura de edital."
+      "id": "riosaude-bloco-i-2015-radiologia",
+      "title": "RioSaúde Bloco I 2015 - Técnico em Radiologia",
+      "organization": "Prefeitura do Rio",
+      "board": "Prefeitura do Rio",
+      "year": 2015,
+      "type": "Provas",
+      "url": "https://www.rio.rj.gov.br/web/portaldeconcursos/listas/-/asset_publisher/Hjf2/content/2025-contratacao-temporaria-sme-edital-01-2025%3Bjsessionid%3D52AF87DA3A277D26C98073766A53C6B5.liferay-inst1?redirect=https%3A%2F%2Fwww.rio.rj.gov.br%2Fweb%2Fportaldeconcursos%2Flistas%3Bjsessionid%3D52AF87DA3A277D26C98073766A53C6B5.liferay-inst1%3Fp_p_id%3D101_INSTANCE_Hjf2%26p_p_lifecycle%3D0%26p_p_state%3Dnormal%26p_p_mode%3Dview%26p_p_col_id%3Dcolumn-2%26p_p_col_pos%3D2%26p_p_col_count%3D4",
+      "description": "Página do portal de concursos do Rio com caderno de questões de nível médio, incluindo Técnico em Radiologia."
     },
     {
-      "id": "pf-plano-especial-2025",
-      "title": "Policia Federal - Editais do Plano Especial de Cargos 2025",
-      "organization": "Policia Federal",
-      "board": "Cebraspe",
+      "id": "fgv-tjrj-analista-2025",
+      "title": "TJRJ Analista Judiciário - FGV",
+      "organization": "FGV Conhecimento / TJRJ",
+      "board": "FGV",
       "year": 2025,
-      "type": "Pagina oficial",
-      "url": "https://www.gov.br/pf/pt-br/acesso-a-informacao/servidores/concursos/edital/plano-especial-de-cargos-2025/editais",
-      "description": "Pagina oficial da PF com os editais e retificacoes do certame de 2025."
+      "type": "Página oficial",
+      "url": "https://conhecimento.fgv.br/concursos/tjrjservidores25/01",
+      "description": "Página oficial com edital, prova objetiva, gabaritos e resultados do concurso de Analista Judiciário."
     },
     {
-      "id": "pf-edital-2025-agente",
-      "title": "PF 2025 - Cargo 16 Agente de Policia Federal",
-      "organization": "Policia Federal",
-      "board": "Cebraspe",
+      "id": "fgv-mprj-ti-2025",
+      "title": "MPRJ Analista - Tecnologia da Informação",
+      "organization": "FGV Conhecimento / MPRJ",
+      "board": "FGV",
       "year": 2025,
-      "type": "HTML oficial",
-      "url": "https://cdn.cebraspe.org.br/concursos/PF_25/arquivos/Ed_1_PF_25_Abertura.html",
-      "description": "Documento oficial do Cebraspe com o edital de abertura do concurso da PF 2025."
+      "type": "Página oficial",
+      "url": "https://conhecimento.fgv.br/concursos/mprj2025",
+      "description": "Página oficial com provas aplicadas e gabaritos para Analista do Ministério Público em Tecnologia da Informação."
     },
     {
-      "id": "abin-contrato-cebraspe",
-      "title": "ABIN - Contrato com o Cebraspe e historico do concurso",
-      "organization": "ABIN",
-      "board": "Cebraspe",
-      "year": 2017,
-      "type": "Pagina oficial",
-      "url": "https://www.cebraspe.org.br/abin-e-cebraspe-assinam-contrato-para-realizacao-de-novo-concurso/",
-      "description": "Referencia publica do Cebraspe sobre o concurso da ABIN e o historico de organizacao do certame."
+      "id": "dataprev-2026-ti",
+      "title": "Dataprev 2026 - Analista de Tecnologia da Informação",
+      "organization": "Dataprev",
+      "board": "FGV",
+      "year": 2026,
+      "type": "Notícia oficial",
+      "url": "https://portaldtp.dataprev.gov.br/central-de-conteudos/noticias/dataprev-abre-concurso-publico-para-212-vagas-e-formacao-de-cadastro-de-reserva",
+      "description": "Concurso nacional de TI com vagas e cadastro de reserva, incluindo unidades no Rio de Janeiro."
     }
   ]
 }

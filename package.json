@@ -1,6 +1,6 @@
 ﻿{
   "name": "aprovados-questoes",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,6 +9,9 @@
     "build:data": "node scripts/build-data.mjs",
     "lint:data": "node scripts/lint-data.mjs",
     "generate:d1-seed": "node scripts/generate-d1-seed.mjs",
+    "sync:open": "node scripts/sync-open-sources.mjs",
+    "backup:run": "powershell -ExecutionPolicy Bypass -File scripts/backup-project.ps1",
+    "backup:install": "powershell -ExecutionPolicy Bypass -File scripts/install-backup-task.ps1",
     "build": "node scripts/prepare-static.mjs"
   }
 }

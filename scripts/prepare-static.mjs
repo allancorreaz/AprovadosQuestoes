@@ -3,7 +3,7 @@ import path from "node:path";
 
 const root = process.cwd();
 const dist = path.join(root, "dist");
-const filesToCopy = ["index.html", "styles.css", "app.js"];
+const filesToCopy = ["index.html", "styles.css", "app.js", "library.json"];
 
 async function main() {
   await fs.rm(dist, { recursive: true, force: true });
@@ -18,7 +18,7 @@ async function main() {
   await fs.writeFile(
     path.join(dist, "_headers"),
     '/*\n  X-Frame-Options: SAMEORIGIN\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n',
-    'utf8'
+    "utf8"
   );
 
   console.log(`Build estatico pronto em ${dist}`);

@@ -1,29 +1,29 @@
 ﻿# AprovadosQuestoes
 
-AprovadosQuestoes e uma plataforma de estudo para concursos com foco em pratica de questoes por banca, cargo, disciplina, assunto e ano.
+AprovadosQuestoes e uma plataforma de estudo para concursos com foco em questoes por banca, cargo, disciplina, assunto, ano e prova, com trilhas dedicadas para PF, ABIN e INCA Radioterapia.
 
-A versao atual foi reestruturada para uma arquitetura mais segura e gratuita, inspirada em plataformas maiores, mas evitando expor toda a base de questoes diretamente no frontend.
+A interface foi remodelada para ficar mais proxima de uma plataforma de questoes: painel de treino, filtros multiplos dependentes, simulados nomeados, cronometro por sessao e por questao, revisao de erros e biblioteca publica de PDFs e editais.
+
+## O que esse projeto entrega hoje
+
+- frontend estatico com visual de plataforma de questoes
+- API em Cloudflare Workers
+- banco em Cloudflare D1
+- filtros multiplos por cargo, prova, banca, disciplina, assunto e ano
+- dependencia entre disciplina e assuntos
+- simulados, provas e listas nomeadas
+- historico local no navegador
+- biblioteca aberta de editais e provas em PDF ou paginas oficiais
+- scripts para gerar base, preparar importacao no D1, revisar fontes abertas e fazer backup local
 
 ## Arquitetura
 
-- Frontend estatico em HTML, CSS e JavaScript
-- API em Cloudflare Workers
-- Banco em Cloudflare D1
-- Hospedagem gratuita na Cloudflare
-- Historico local salvo no navegador
+```text
+frontend estatico -> Worker API -> Cloudflare D1
+                    \-> biblioteca publica de PDFs/editais
+```
 
-## Por que essa arquitetura e melhor
-
-Na primeira versao, as questoes ficavam em arquivos JSON carregados pelo navegador. Isso era simples, mas expunha toda a base para qualquer pessoa baixar.
-
-Agora o fluxo recomendado e:
-
-1. o frontend carrega apenas a interface;
-2. os filtros e blocos de questoes sao buscados na API do Worker;
-3. a API consulta a base no D1;
-4. o bundle publicado nao inclui mais a base completa como arquivo estatico.
-
-Isso nao transforma o projeto em um sistema blindado, mas melhora bastante a exposicao dos dados e deixa o produto mais proximo de uma plataforma real.
+A base completa nao vai no bundle publico. O frontend consome filtros e questoes pela API do Worker, que consulta o D1.
 
 ## Estrutura do projeto
 
@@ -31,6 +31,7 @@ Isso nao transforma o projeto em um sistema blindado, mas melhora bastante a exp
 .
 ├── app.js
 ├── index.html
+├── library.json
 ├── styles.css
 ├── worker/
 │   └── index.mjs
@@ -39,79 +40,75 @@ Isso nao transforma o projeto em um sistema blindado, mas melhora bastante a exp
 │   └── seed.sql
 ├── data/
 │   ├── imports/
-│   ├── questions.seed.json
-│   └── questions.generated.json
+│   └── source-manifest.json
 ├── scripts/
+│   ├── backup-project.ps1
 │   ├── build-data.mjs
 │   ├── generate-d1-seed.mjs
 │   ├── generate-seed.mjs
+│   ├── install-backup-task.ps1
 │   ├── lint-data.mjs
 │   ├── prepare-static.mjs
-│   └── serve.mjs
+│   ├── serve.mjs
+│   └── sync-open-sources.mjs
 └── wrangler.toml
 ```
 
-## Scripts
+## Scripts principais
 
 ```bash
 npm run generate:seed
 npm run build:data
 npm run lint:data
 npm run generate:d1-seed
+npm run sync:open
+npm run backup:run
+npm run backup:install
 npm run build
 npm run serve
 ```
 
-### O que cada script faz
+## O que cada script faz
 
-- `npm run generate:seed`: recria a base inicial local.
-- `npm run build:data`: consolida a base em `data/questions.generated.json`.
-- `npm run lint:data`: valida o dataset.
-- `npm run generate:d1-seed`: transforma o dataset em SQL para importar no D1.
-- `npm run build`: gera a pasta `dist/` com apenas os assets publicos.
-- `npm run serve`: sobe um servidor local simples para testar o frontend estatico.
+- `npm run generate:seed`: recria a base local de questoes tematicas.
+- `npm run build:data`: consolida a base em `data/questions.generated.json` para uso interno.
+- `npm run lint:data`: valida o dataset consolidado.
+- `npm run generate:d1-seed`: transforma o dataset em SQL para importacao no D1.
+- `npm run sync:open`: verifica links das fontes abertas cadastradas e grava um relatorio em `outputs/open-sources-report.json`.
+- `npm run backup:run`: cria um backup ZIP local do projeto em `C:\Projetos\Backups\AprovadosQuestoes`.
+- `npm run backup:install`: registra no Windows uma tarefa automatica para backup ao iniciar o sistema.
+- `npm run build`: gera a pasta `dist/` com os assets publicos.
+- `npm run serve`: sobe um servidor local simples para inspecao do frontend estatico.
 
-## Como preparar a base
+## Fluxo recomendado para atualizar a base
 
 ```bash
 npm run generate:seed
 npm run build:data
 npm run lint:data
 npm run generate:d1-seed
+npm run sync:open
 ```
-
-Isso gera:
-
-- `data/questions.generated.json` para uso interno do pipeline
-- `db/seed.sql` para importar no Cloudflare D1
 
 ## Como publicar na Cloudflare
 
-### 1. Criar o banco D1
+### 1. Gerar base e SQL
 
 ```bash
-pnpm dlx wrangler d1 create aprovados-questoes
+npm run build:data
+npm run generate:d1-seed
 ```
 
-Depois copie o `database_id` retornado e substitua o placeholder em `wrangler.toml`:
-
-```toml
-[[d1_databases]]
-binding = "DB"
-database_name = "aprovados-questoes"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
-```
-
-### 2. Aplicar o schema
+### 2. Aplicar schema no D1 remoto
 
 ```bash
-pnpm dlx wrangler d1 execute aprovados-questoes --file=db/schema.sql
+wrangler d1 execute aprovados-questoes --remote --file=db/schema.sql
 ```
 
-### 3. Importar a base
+### 3. Importar a base no D1 remoto
 
 ```bash
-pnpm dlx wrangler d1 execute aprovados-questoes --file=db/seed.sql
+wrangler d1 execute aprovados-questoes --remote --file=db/seed.sql
 ```
 
 ### 4. Gerar o frontend estatico
@@ -120,33 +117,43 @@ pnpm dlx wrangler d1 execute aprovados-questoes --file=db/seed.sql
 npm run build
 ```
 
-### 5. Fazer login no Wrangler
+### 5. Fazer o deploy
 
 ```bash
-pnpm dlx wrangler login
+wrangler deploy
 ```
 
-### 6. Publicar
+## Biblioteca publica de PDFs e editais
+
+O arquivo `library.json` alimenta a vitrine publica do site com materiais abertos, como:
+
+- edital do INCA Radioterapia 004/2026
+- pagina oficial da PF com provas e gabaritos anteriores
+- edital historico de Agente da PF
+- edital recente da PF no Cebraspe
+- referencias publicas de ABIN
+
+A ideia aqui e exibir apenas materiais publicos e oficiais, sem colocar conteudo privado ou arquivos sensiveis dentro do repositório.
+
+## Backup automatico no Windows
+
+Para instalar o backup automatico no boot do Windows:
 
 ```bash
-pnpm dlx wrangler deploy
+npm run backup:install
 ```
 
-## Desenvolvimento local
-
-Para testar o frontend puro:
+Para executar um backup manual:
 
 ```bash
-npm run serve
+npm run backup:run
 ```
 
-Depois abra:
+O backup gera um ZIP do projeto em:
 
 ```text
-http://localhost:4173
+C:\Projetos\Backups\AprovadosQuestoes
 ```
-
-Observacao: esse servidor local simples nao sobe o Worker nem o D1. Para testar a arquitetura completa, o caminho ideal e usar `wrangler dev` depois de configurar a Cloudflare.
 
 ## O que pode ir para o GitHub
 
@@ -155,28 +162,45 @@ Seguro para publicar:
 - `app.js`
 - `index.html`
 - `styles.css`
+- `library.json`
 - `worker/`
 - `db/schema.sql`
 - `scripts/`
 - `README.md`
-- `wrangler.toml` sem credenciais reais
+- `wrangler.toml` sem credenciais secretas
+- `data/source-manifest.json`
 
 ## O que nao deve ir para o GitHub
 
+- `.wrangler/`
+- `data/questions.seed.json`
+- `data/questions.generated.json`
+- `db/seed.sql`
 - `.env`
-- tokens
-- cookies
-- chaves de API
-- secrets do Cloudflare
+- tokens, cookies e chaves
+- backups zipados
 - materiais privados sem permissao de redistribuicao
-- artefatos temporarios de uso pessoal
 
-## Observacoes sobre seguranca
+## Seguranca
 
-- O projeto nao tem autenticacao ainda.
-- O gabarito ainda e devolvido pela API para permitir correcao no cliente.
-- Se voce quiser um nivel ainda mais forte, o proximo passo e mover a correcao para o backend e criar usuarios, progresso por conta e trilhas de estudo.
+- o repositório atual nao deve expor credenciais
+- a base consolidada de questoes continua fora do GitHub
+- os bindings do Cloudflare ficam no `wrangler.toml`, mas sem segredo algum
+- o frontend nao leva o dataset inteiro junto no bundle publico
 
-## Situacao atual
+## Situacao atual da base local
 
-A base atual consolidada usada no pipeline contem mais de 200 questoes e o bundle publico em `dist/` nao leva mais o dataset completo junto.
+Na geracao mais recente, a base consolidada local chegou a:
+
+- 700 questoes
+- 20 disciplinas
+- 45 assuntos
+- 10 provas ou trilhas
+
+## Proximos passos naturais
+
+- autenticação e progresso por usuario
+- favoritos e caderno de erros mais avancado
+- importador real de novos pacotes JSON em `data/imports/`
+- ranking por disciplina, banca e assunto
+- provas em modo tela cheia

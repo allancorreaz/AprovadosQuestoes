@@ -1,0 +1,32 @@
+﻿{
+  "sources": [
+    {
+      "id": "inca-edital-004-2026",
+      "label": "INCA Radioterapia Edital 004/2026",
+      "kind": "open-library",
+      "url": "https://concursosintec.org.br/processo-seletivo/inca-instituto-nacional-de-cancer/edital/004-2026/publicacao/edital/",
+      "notes": "Base oficial do edital usado para a trilha de radioterapia."
+    },
+    {
+      "id": "pf-provas-anteriores",
+      "label": "PF Provas e gabaritos anteriores",
+      "kind": "open-library",
+      "url": "https://www.gov.br/pf/pt-br/acesso-a-informacao/servidores/concursos/provas-e-gabaritos-de-concursos-anteriores",
+      "notes": "Biblioteca aberta para novas entradas de provas e gabaritos."
+    },
+    {
+      "id": "pf-edital-2025-agente",
+      "label": "PF 2025 edital de abertura",
+      "kind": "open-library",
+      "url": "https://cdn.cebraspe.org.br/concursos/PF_25/arquivos/Ed_1_PF_25_Abertura.html",
+      "notes": "Referencia publica de edital recente da PF."
+    },
+    {
+      "id": "abin-historico-cebraspe",
+      "label": "ABIN historico do certame no Cebraspe",
+      "kind": "open-library",
+      "url": "https://www.cebraspe.org.br/abin-e-cebraspe-assinam-contrato-para-realizacao-de-novo-concurso/",
+      "notes": "Historico publico do concurso da ABIN."
+    }
+  ]
+}

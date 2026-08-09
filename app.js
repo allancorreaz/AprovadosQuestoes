@@ -1,14 +1,21 @@
-﻿const state = {
+﻿const HISTORY_KEY = "aprovados-questoes-history";
+const SAVED_SESSIONS_KEY = "aprovados-questoes-saved-sessions";
+
+const state = {
   filters: null,
   meta: null,
+  library: [],
   sessionQuestions: [],
-  showAnswers: false
+  showAnswers: false,
+  timerHandle: null,
+  currentSession: null,
+  questionTimerStarts: new Map(),
+  filterControls: {}
 };
-
-const STORAGE_KEY = "aprovados-questoes-history";
 
 const elements = {
   roleFilter: document.querySelector("#role-filter"),
+  examFilter: document.querySelector("#exam-filter"),
   boardFilter: document.querySelector("#board-filter"),
   subjectFilter: document.querySelector("#subject-filter"),
   topicFilter: document.querySelector("#topic-filter"),
@@ -16,11 +23,17 @@ const elements = {
   modeFilter: document.querySelector("#mode-filter"),
   countFilter: document.querySelector("#count-filter"),
   countValue: document.querySelector("#count-value"),
+  sessionName: document.querySelector("#session-name"),
   questionList: document.querySelector("#question-list"),
   sessionSummary: document.querySelector("#session-summary"),
   sessionActions: document.querySelector("#session-actions"),
+  sessionProgress: document.querySelector("#session-progress"),
+  progressLabel: document.querySelector("#progress-label"),
+  progressDetail: document.querySelector("#progress-detail"),
+  progressBar: document.querySelector("#progress-bar"),
   metricTotal: document.querySelector("#metric-total"),
   metricExams: document.querySelector("#metric-exams"),
+  metricSubjects: document.querySelector("#metric-subjects"),
   metricAccuracy: document.querySelector("#metric-accuracy"),
   metricReview: document.querySelector("#metric-review"),
   generateSession: document.querySelector("#generate-session"),
@@ -28,23 +41,112 @@ const elements = {
   checkSession: document.querySelector("#check-session"),
   newSession: document.querySelector("#new-session"),
   showAnswers: document.querySelector("#show-answers"),
-  template: document.querySelector("#question-template")
+  template: document.querySelector("#question-template"),
+  sessionTimer: document.querySelector("#session-timer"),
+  sessionTargetTime: document.querySelector("#session-target-time"),
+  sessionModeLabel: document.querySelector("#session-mode-label"),
+  currentSessionName: document.querySelector("#current-session-name"),
+  savedSessions: document.querySelector("#saved-sessions"),
+  savedSessionTemplate: document.querySelector("#saved-session-template"),
+  libraryList: document.querySelector("#library-list"),
+  libraryItemTemplate: document.querySelector("#library-item-template")
 };
 
 bootstrap().catch((error) => {
   console.error(error);
-  renderEmpty("Nao consegui carregar a API do projeto. Verifique se o Worker e o banco D1 foram configurados.");
+  renderEmpty("Nao consegui carregar a API do projeto. Verifique o Worker e o banco D1.");
   elements.sessionSummary.textContent = "API indisponivel.";
 });
 
 async function bootstrap() {
-  const [filters, meta] = await Promise.all([fetchJson("/api/filters"), fetchJson("/api/meta")]);
+  const [filters, meta, library] = await Promise.all([
+    fetchJson("/api/filters"),
+    fetchJson("/api/meta"),
+    fetchJson("./library.json")
+  ]);
   state.filters = filters;
   state.meta = meta;
-  populateFilters();
+  state.library = library.items ?? [];
+  createFilterControls();
   attachEvents();
   refreshMetrics();
+  renderSavedSessions();
+  renderLibrary();
   renderEmpty("Gere seu primeiro bloco de estudo para comecar.");
+}
+
+function createFilterControls() {
+  state.filterControls.roles = createMultiSelect(elements.roleFilter, state.filters.roles ?? []);
+  state.filterControls.exams = createMultiSelect(elements.examFilter, state.filters.exams ?? []);
+  state.filterControls.boards = createMultiSelect(elements.boardFilter, state.filters.boards ?? []);
+  state.filterControls.subjects = createMultiSelect(elements.subjectFilter, state.filters.subjects ?? []);
+  state.filterControls.topics = createMultiSelect(elements.topicFilter, state.filters.topics ?? []);
+  state.filterControls.years = createMultiSelect(elements.yearFilter, state.filters.years ?? []);
+  syncTopicOptions();
+}
+
+function createMultiSelect(container, values) {
+  const control = { container, values: [...values], selected: new Set() };
+  renderMultiSelect(control);
+  return control;
+}
+
+function renderMultiSelect(control, allowedValues = null) {
+  const allowedSet = allowedValues ? new Set(allowedValues) : null;
+  control.container.innerHTML = "";
+
+  const values = control.values.filter((value) => !allowedSet || allowedSet.has(value));
+  if (values.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "multi-empty";
+    empty.textContent = "Nenhuma opcao disponivel.";
+    control.container.appendChild(empty);
+    return;
+  }
+
+  for (const value of values) {
+    const label = document.createElement("label");
+    label.className = "multi-option";
+    const checked = control.selected.has(value);
+    if (checked) label.classList.add("checked");
+    label.innerHTML = `<input type="checkbox" value="${escapeHtml(value)}" ${checked ? "checked" : ""}><span>${escapeHtml(value)}</span>`;
+    const checkbox = label.querySelector("input");
+    checkbox.addEventListener("change", () => {
+      if (checkbox.checked) {
+        control.selected.add(value);
+      } else {
+        control.selected.delete(value);
+      }
+      renderMultiSelect(control, allowedValues);
+      if (control === state.filterControls.subjects) {
+        syncTopicOptions();
+      }
+    });
+    control.container.appendChild(label);
+  }
+}
+
+function syncTopicOptions() {
+  const subjects = getSelected(state.filterControls.subjects);
+  if (subjects.length === 0) {
+    renderMultiSelect(state.filterControls.topics);
+    return;
+  }
+
+  const allowed = new Set();
+  for (const subject of subjects) {
+    for (const topic of state.filters.subjectTopicMap?.[subject] ?? []) {
+      allowed.add(topic);
+    }
+  }
+
+  for (const selected of [...state.filterControls.topics.selected]) {
+    if (!allowed.has(selected)) {
+      state.filterControls.topics.selected.delete(selected);
+    }
+  }
+
+  renderMultiSelect(state.filterControls.topics, allowed);
 }
 
 function attachEvents() {
@@ -59,27 +161,11 @@ function attachEvents() {
   elements.showAnswers.addEventListener("click", toggleAnswers);
 }
 
-function populateFilters() {
-  fillSelect(elements.roleFilter, ["Todos", ...(state.filters.roles ?? [])]);
-  fillSelect(elements.boardFilter, ["Todas", ...(state.filters.boards ?? [])]);
-  fillSelect(elements.subjectFilter, ["Todas", ...(state.filters.subjects ?? [])]);
-  fillSelect(elements.topicFilter, ["Todos", ...(state.filters.topics ?? [])]);
-  fillSelect(elements.yearFilter, ["Todos", ...(state.filters.years ?? [])]);
-}
-
-function fillSelect(select, values) {
-  select.innerHTML = "";
-  for (const value of values) {
-    const option = document.createElement("option");
-    option.value = value;
-    option.textContent = value;
-    select.appendChild(option);
-  }
-}
-
 async function generateSession() {
   const mode = elements.modeFilter.value;
   const limit = Number(elements.countFilter.value);
+  const sessionName = elements.sessionName.value.trim() || defaultSessionName();
+  let questions = [];
 
   if (mode === "review") {
     const history = getHistory();
@@ -88,40 +174,49 @@ async function generateSession() {
       renderEmpty("Voce ainda nao tem erros salvos para revisar.");
       elements.sessionSummary.textContent = "Resolva algumas questoes e use a revisao depois.";
       elements.sessionActions.classList.add("hidden");
+      elements.sessionProgress.classList.add("hidden");
       return;
     }
-
     const payload = await fetchJson(`/api/questions?ids=${encodeURIComponent(ids.slice(0, limit).join(","))}`);
-    state.sessionQuestions = payload.questions ?? [];
+    questions = payload.questions ?? [];
   } else {
     const params = new URLSearchParams({ limit: String(limit) });
-    const mappings = [
-      [elements.roleFilter.value, "Todos", "role"],
-      [elements.boardFilter.value, "Todas", "board"],
-      [elements.subjectFilter.value, "Todas", "subject"],
-      [elements.topicFilter.value, "Todos", "topic"],
-      [elements.yearFilter.value, "Todos", "year"]
-    ];
-
-    for (const [value, emptyLabel, key] of mappings) {
-      if (value !== emptyLabel) {
-        params.set(key, value);
-      }
-    }
-
+    addMultiParam(params, "roles", getSelected(state.filterControls.roles));
+    addMultiParam(params, "exams", getSelected(state.filterControls.exams));
+    addMultiParam(params, "boards", getSelected(state.filterControls.boards));
+    addMultiParam(params, "subjects", getSelected(state.filterControls.subjects));
+    addMultiParam(params, "topics", getSelected(state.filterControls.topics));
+    addMultiParam(params, "years", getSelected(state.filterControls.years));
     const payload = await fetchJson(`/api/questions?${params.toString()}`);
-    state.sessionQuestions = payload.questions ?? [];
+    questions = payload.questions ?? [];
   }
 
-  if (state.sessionQuestions.length === 0) {
+  if (questions.length === 0) {
     renderEmpty("Nenhuma questao foi encontrada com os filtros atuais.");
     elements.sessionSummary.textContent = "Ajuste os filtros e tente novamente.";
     elements.sessionActions.classList.add("hidden");
+    elements.sessionProgress.classList.add("hidden");
     return;
   }
 
+  state.currentSession = {
+    id: crypto.randomUUID(),
+    name: sessionName,
+    mode,
+    startedAt: Date.now(),
+    targetTimeMs: getTargetTimeMs(mode, questions.length),
+    filters: snapshotFilters(),
+    count: questions.length,
+    completed: false
+  };
+  state.sessionQuestions = questions;
   state.showAnswers = false;
+  state.questionTimerStarts = new Map(questions.map((question) => [question.id, Date.now()]));
+  elements.currentSessionName.textContent = sessionName;
+  elements.sessionModeLabel.textContent = modeLabel(mode);
+  elements.sessionTargetTime.textContent = formatDuration(state.currentSession.targetTimeMs);
   elements.showAnswers.textContent = "Mostrar gabarito";
+  startTimers();
   renderSession();
 }
 
@@ -133,15 +228,17 @@ function renderSession() {
     const node = elements.template.content.firstElementChild.cloneNode(true);
     node.dataset.questionId = question.id;
     node.querySelector(".question-badges").textContent = `${question.organization} | ${question.board} | ${question.subject} | ${question.topic}`;
-    node.querySelector(".question-title").textContent = `${question.targetRoles.join(" / ")} | ${question.year}`;
+    node.querySelector(".question-title").textContent = `${question.targetRoles.join(" / ")} | ${question.examTitle} | ${question.year}`;
     node.querySelector(".question-id").textContent = question.id;
     node.querySelector(".question-statement").textContent = question.statement;
+    node.querySelector(".question-timer").textContent = formatDuration(getQuestionElapsed(question.id));
 
     const optionsContainer = node.querySelector(".question-options");
     for (const option of question.options) {
       const label = document.createElement("label");
       label.className = "option";
       label.innerHTML = `<input type="radio" name="${question.id}" value="${option.id}"><span><strong>${option.id}.</strong> ${option.text}</span>`;
+      label.querySelector("input").addEventListener("change", updateProgress);
       optionsContainer.appendChild(label);
     }
 
@@ -156,15 +253,17 @@ function renderSession() {
     elements.questionList.appendChild(node);
   }
 
-  const subjects = [...new Set(state.sessionQuestions.map((question) => question.subject))];
-  elements.sessionSummary.textContent = `${state.sessionQuestions.length} questoes | ${subjects.join(", ")}`;
+  const selectedSubjects = [...new Set(state.sessionQuestions.map((question) => question.subject))];
+  const selectedExams = [...new Set(state.sessionQuestions.map((question) => question.examTitle))];
+  elements.sessionSummary.textContent = `${state.sessionQuestions.length} questoes | ${selectedSubjects.join(", ")} | ${selectedExams.join(" + ")}`;
   elements.sessionActions.classList.remove("hidden");
+  elements.sessionProgress.classList.remove("hidden");
+  updateVisibleTimers();
+  updateProgress();
 }
 
 function checkSession() {
-  if (state.sessionQuestions.length === 0) {
-    return;
-  }
+  if (state.sessionQuestions.length === 0) return;
 
   const historyBatch = [];
   let correctCount = 0;
@@ -175,22 +274,32 @@ function checkSession() {
     const selectedValue = selected ? selected.value : null;
     const isCorrect = selectedValue === question.answer;
 
-    if (isCorrect) {
-      correctCount += 1;
-    }
+    if (isCorrect) correctCount += 1;
 
     revealAnswer(card, question, selectedValue);
     historyBatch.push({
       questionId: question.id,
       correct: isCorrect,
       chosen: selectedValue,
-      at: new Date().toISOString()
+      at: new Date().toISOString(),
+      sessionName: state.currentSession?.name ?? "Sessao"
     });
   }
 
   persistHistory(historyBatch);
   refreshMetrics();
-  elements.sessionSummary.textContent = `Resultado: ${correctCount}/${state.sessionQuestions.length} acertos (${percentage(correctCount, state.sessionQuestions.length)}%).`;
+
+  const score = percentage(correctCount, state.sessionQuestions.length);
+  const overtime = state.currentSession ? Math.max(0, Date.now() - state.currentSession.startedAt - state.currentSession.targetTimeMs) : 0;
+  elements.sessionSummary.textContent = `Resultado: ${correctCount}/${state.sessionQuestions.length} acertos (${score}%).${overtime > 0 ? ` | excedeu ${formatDuration(overtime)}` : ""}`;
+
+  if (state.currentSession) {
+    state.currentSession.completed = true;
+    state.currentSession.lastScore = score;
+    state.currentSession.finishedAt = Date.now();
+    saveSession(state.currentSession);
+    renderSavedSessions();
+  }
 }
 
 function revealAnswer(card, question, selectedValue) {
@@ -223,9 +332,7 @@ function revealAnswer(card, question, selectedValue) {
 }
 
 function toggleAnswers() {
-  if (state.sessionQuestions.length === 0) {
-    return;
-  }
+  if (state.sessionQuestions.length === 0) return;
   state.showAnswers = !state.showAnswers;
   elements.showAnswers.textContent = state.showAnswers ? "Ocultar gabarito" : "Mostrar gabarito";
   renderSession();
@@ -235,16 +342,78 @@ function refreshMetrics() {
   const history = getHistory();
   const correctHistory = history.filter((entry) => entry.correct).length;
   const uniqueWrongIds = new Set(history.filter((entry) => !entry.correct).map((entry) => entry.questionId));
-
   elements.metricTotal.textContent = String(state.meta?.questions ?? 0);
   elements.metricExams.textContent = String(state.meta?.exams ?? 0);
+  elements.metricSubjects.textContent = String(state.meta?.subjects ?? 0);
   elements.metricAccuracy.textContent = history.length === 0 ? "0%" : `${percentage(correctHistory, history.length)}%`;
   elements.metricReview.textContent = String(uniqueWrongIds.size);
 }
 
+function renderLibrary() {
+  if (state.library.length === 0) {
+    elements.libraryList.className = "library-grid empty-copy";
+    elements.libraryList.textContent = "Nenhum arquivo aberto cadastrado ainda.";
+    return;
+  }
+
+  elements.libraryList.className = "library-grid";
+  elements.libraryList.innerHTML = "";
+  for (const item of state.library) {
+    const node = elements.libraryItemTemplate.content.firstElementChild.cloneNode(true);
+    node.querySelector(".library-badges").textContent = `${item.organization} | ${item.board || "Base aberta"} | ${item.year}`;
+    node.querySelector(".library-type").textContent = item.type;
+    node.querySelector(".library-title").textContent = item.title;
+    node.querySelector(".library-description").textContent = item.description;
+    const link = node.querySelector(".library-link");
+    link.href = item.url;
+    link.textContent = item.type === "PDF" ? "Baixar PDF" : "Abrir pagina";
+    elements.libraryList.appendChild(node);
+  }
+}
+
+function startTimers() {
+  stopTimers();
+  elements.sessionTimer.textContent = "00:00";
+  state.timerHandle = window.setInterval(updateVisibleTimers, 1000);
+}
+
+function stopTimers() {
+  if (state.timerHandle) {
+    window.clearInterval(state.timerHandle);
+    state.timerHandle = null;
+  }
+}
+
+function updateVisibleTimers() {
+  if (!state.currentSession) return;
+  elements.sessionTimer.textContent = formatDuration(Date.now() - state.currentSession.startedAt);
+  for (const node of document.querySelectorAll("[data-question-id]")) {
+    const questionId = node.dataset.questionId;
+    const timerNode = node.querySelector(".question-timer");
+    if (timerNode) timerNode.textContent = formatDuration(getQuestionElapsed(questionId));
+  }
+}
+
+function updateProgress() {
+  if (!state.currentSession || state.sessionQuestions.length === 0) {
+    elements.sessionProgress.classList.add("hidden");
+    return;
+  }
+
+  const answered = state.sessionQuestions.filter((question) => document.querySelector(`input[name="${question.id}"]:checked`)).length;
+  const total = state.sessionQuestions.length;
+  elements.progressLabel.textContent = `${answered} de ${total} respondidas`;
+  elements.progressDetail.textContent = answered === total ? "Sessao pronta para correcao." : `Faltam ${total - answered} questoes.`;
+  elements.progressBar.style.width = `${Math.round((answered / total) * 100)}%`;
+}
+
+function getQuestionElapsed(questionId) {
+  return Date.now() - (state.questionTimerStarts.get(questionId) ?? Date.now());
+}
+
 function getHistory() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+    return JSON.parse(localStorage.getItem(HISTORY_KEY) ?? "[]");
   } catch {
     return [];
   }
@@ -252,19 +421,95 @@ function getHistory() {
 
 function persistHistory(entries) {
   const history = getHistory();
-  localStorage.setItem(STORAGE_KEY, JSON.stringify([...history, ...entries]));
+  localStorage.setItem(HISTORY_KEY, JSON.stringify([...history, ...entries]));
+}
+
+function getSavedSessions() {
+  try {
+    return JSON.parse(localStorage.getItem(SAVED_SESSIONS_KEY) ?? "[]");
+  } catch {
+    return [];
+  }
+}
+
+function saveSession(session) {
+  const sessions = getSavedSessions().filter((item) => item.id !== session.id);
+  sessions.unshift(session);
+  localStorage.setItem(SAVED_SESSIONS_KEY, JSON.stringify(sessions.slice(0, 20)));
+}
+
+function renderSavedSessions() {
+  const sessions = getSavedSessions();
+  if (sessions.length === 0) {
+    elements.savedSessions.className = "saved-list empty-copy";
+    elements.savedSessions.textContent = "Nenhum simulado salvo ainda.";
+    return;
+  }
+
+  elements.savedSessions.className = "saved-list";
+  elements.savedSessions.innerHTML = "";
+  for (const session of sessions) {
+    const node = elements.savedSessionTemplate.content.firstElementChild.cloneNode(true);
+    node.querySelector(".saved-session-name").textContent = session.name;
+    node.querySelector(".saved-session-meta").textContent = `${modeLabel(session.mode)} | ${session.count} questoes | ${session.lastScore ?? "--"}%`;
+    node.querySelector(".load-session-button").addEventListener("click", () => loadSavedSession(session));
+    elements.savedSessions.appendChild(node);
+  }
+}
+
+function loadSavedSession(session) {
+  restoreFilters(session.filters);
+  elements.sessionName.value = session.name;
+  elements.modeFilter.value = session.mode;
+  elements.countFilter.value = String(Math.min(Math.max(session.count, 5), 60));
+  elements.countValue.textContent = `${elements.countFilter.value} questoes`;
+  generateSession();
+}
+
+function snapshotFilters() {
+  return {
+    roles: getSelected(state.filterControls.roles),
+    exams: getSelected(state.filterControls.exams),
+    boards: getSelected(state.filterControls.boards),
+    subjects: getSelected(state.filterControls.subjects),
+    topics: getSelected(state.filterControls.topics),
+    years: getSelected(state.filterControls.years)
+  };
+}
+
+function restoreFilters(filters) {
+  for (const [key, values] of Object.entries(filters ?? {})) {
+    if (state.filterControls[key]) state.filterControls[key].selected = new Set(values);
+  }
+  renderMultiSelect(state.filterControls.roles);
+  renderMultiSelect(state.filterControls.exams);
+  renderMultiSelect(state.filterControls.boards);
+  renderMultiSelect(state.filterControls.subjects);
+  renderMultiSelect(state.filterControls.years);
+  syncTopicOptions();
 }
 
 function resetFilters() {
-  elements.roleFilter.selectedIndex = 0;
-  elements.boardFilter.selectedIndex = 0;
-  elements.subjectFilter.selectedIndex = 0;
-  elements.topicFilter.selectedIndex = 0;
-  elements.yearFilter.selectedIndex = 0;
+  for (const control of Object.values(state.filterControls)) control.selected.clear();
+  renderMultiSelect(state.filterControls.roles);
+  renderMultiSelect(state.filterControls.exams);
+  renderMultiSelect(state.filterControls.boards);
+  renderMultiSelect(state.filterControls.subjects);
+  renderMultiSelect(state.filterControls.years);
+  syncTopicOptions();
   elements.modeFilter.value = "practice";
+  elements.sessionName.value = "";
   elements.countFilter.value = "10";
   elements.countValue.textContent = "10 questoes";
   state.sessionQuestions = [];
+  state.currentSession = null;
+  stopTimers();
+  elements.currentSessionName.textContent = "Nenhuma sessao iniciada";
+  elements.sessionModeLabel.textContent = "-";
+  elements.sessionTimer.textContent = "00:00";
+  elements.sessionTargetTime.textContent = "-";
+  elements.progressBar.style.width = "0%";
+  elements.sessionProgress.classList.add("hidden");
   renderEmpty("Filtros limpos. Gere um novo bloco.");
   elements.sessionSummary.textContent = "Nenhum bloco gerado ainda.";
   elements.sessionActions.classList.add("hidden");
@@ -275,14 +520,56 @@ function renderEmpty(message) {
   elements.questionList.textContent = message;
 }
 
-async function fetchJson(url) {
-  const response = await fetch(url, { cache: "no-store" });
-  if (!response.ok) {
-    throw new Error(`Falha ao carregar ${url}`);
-  }
-  return response.json();
+function addMultiParam(params, key, values) {
+  if (values.length > 0) params.set(key, values.join(","));
+}
+
+function getSelected(control) {
+  return [...control.selected];
+}
+
+function modeLabel(mode) {
+  return { practice: "Questoes", exam: "Simulado", proof: "Prova", review: "Revisao" }[mode] ?? mode;
+}
+
+function defaultSessionName() {
+  const selectedSubjects = getSelected(state.filterControls.subjects);
+  const selectedExams = getSelected(state.filterControls.exams);
+  if (selectedSubjects.length > 0) return `${modeLabel(elements.modeFilter.value)} - ${selectedSubjects.join(" + ")}`;
+  if (selectedExams.length > 0) return `${modeLabel(elements.modeFilter.value)} - ${selectedExams[0]}`;
+  return `${modeLabel(elements.modeFilter.value)} ${new Date().toLocaleDateString("pt-BR")}`;
+}
+
+function getTargetTimeMs(mode, questionCount) {
+  const minutesPerQuestion = { practice: 2.5, exam: 3, proof: 3.5, review: 2 }[mode] ?? 3;
+  return Math.round(questionCount * minutesPerQuestion * 60 * 1000);
+}
+
+function formatDuration(ms) {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return hours > 0
+    ? `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
+    : `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
 function percentage(value, total) {
-  return Math.round((value / total) * 100);
+  return total === 0 ? 0 : Math.round((value / total) * 100);
+}
+
+async function fetchJson(url) {
+  const response = await fetch(url, { cache: "no-store" });
+  if (!response.ok) throw new Error(`Falha ao carregar ${url}`);
+  return response.json();
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
 }

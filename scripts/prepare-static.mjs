@@ -15,8 +15,12 @@ async function main() {
     await fs.copyFile(source, target);
   }
 
-  await fs.writeFile(path.join(dist, "_headers"), '/*\n  X-Frame-Options: SAMEORIGIN\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n', 'utf8');
-  await fs.writeFile(path.join(dist, "_redirects"), '/ /index.html 200\n', 'utf8');
+  await fs.writeFile(
+    path.join(dist, "_headers"),
+    '/*\n  X-Frame-Options: SAMEORIGIN\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n',
+    'utf8'
+  );
+
   console.log(`Build estatico pronto em ${dist}`);
 }
 

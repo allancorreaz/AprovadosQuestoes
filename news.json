@@ -2,67 +2,54 @@
   "generatedAt": "2026-08-09",
   "items": [
     {
-      "id": "riosaude-abertos-2026",
-      "title": "RioSaúde mantém página de editais abertos de 2026",
-      "organization": "RioSaúde",
+      "id": "inca-edital-004-2026-radioterapia",
+      "title": "INCA abre seleção 2027 para Especialização Técnica em Radioterapia",
+      "organization": "INCA / INTEC",
       "year": 2026,
-      "type": "Notícia oficial",
-      "url": "https://riosaude.prefeitura.rio/processos-seletivos-editais-abertos-2025/",
-      "description": "Página oficial da RioSaúde lista processos seletivos de 2026, incluindo cargos de saúde e vagas médicas em radiologia em unidades municipais."
+      "type": "Edital aberto",
+      "status": "Inscrições: 04/08/2026 a 11/09/2026",
+      "url": "https://concursosintec.org.br/processo-seletivo/inca-instituto-nacional-de-cancer/edital/004-2026/publicacao/edital/",
+      "description": "Edital nº 004/2026 publicado em 03/08/2026. A prova objetiva está prevista para 18/10/2026 e o curso começa em 01/03/2027."
     },
     {
-      "id": "riosaude-tecnico-radiologia-2023",
-      "title": "Prefeitura do Rio registrou seleção para Técnico de Radiologia",
-      "organization": "Prefeitura do Rio",
-      "year": 2023,
-      "type": "Histórico oficial",
-      "url": "https://prefeitura.rio/rio-saude/processo-seletivo/",
-      "description": "Histórico oficial do processo seletivo RioSaúde Edital 294/2023 para Fisioterapeuta, Técnico de Radiologia e Terapeuta Ocupacional."
+      "id": "dataprev-2026-ti-prova-outubro",
+      "title": "Dataprev 2026 mantém concurso de TI em andamento, com prova em outubro",
+      "organization": "Dataprev / FGV",
+      "year": 2026,
+      "type": "Prova futura",
+      "status": "Prova prevista: 11/10/2026",
+      "url": "https://conhecimento.fgv.br/concursos/dataprev26",
+      "description": "Concurso para cargos de nível superior, incluindo Analista de Tecnologia da Informação. A notícia oficial da Dataprev informa unidades como Rio de Janeiro."
     },
     {
-      "id": "sms-rio-estagio-radiologia-2026",
-      "title": "SMS Rio divulga materiais para estágio obrigatório em Radiologia",
+      "id": "fgv-concursos-andamento-2026",
+      "title": "FGV lista concursos em andamento para acompanhamento diário",
+      "organization": "FGV Conhecimento",
+      "year": 2026,
+      "type": "Monitoramento oficial",
+      "status": "Lista atualizada pela banca",
+      "url": "https://conhecimento.fgv.br/concursos?page=0",
+      "description": "Página oficial da banca com concursos em andamento, incluindo CPNU 2, Dataprev, DPERJ, Prefeitura de Macaé e outros certames relevantes."
+    },
+    {
+      "id": "sms-rio-radiologia-2026-segundo-semestre",
+      "title": "SMS Rio reúne materiais de Radiologia para o 2º semestre de 2026",
       "organization": "Secretaria Municipal de Saúde do Rio",
       "year": 2026,
-      "type": "Notícia oficial",
+      "type": "Saúde RJ",
+      "status": "Materiais oficiais de 2026",
       "url": "https://saude.prefeitura.rio/gestao-de-pessoas/",
-      "description": "A página da SMS Rio reúne edital, cronograma, gabaritos e resultados para técnico em Radiologia, tecnologia em Radiologia, mamografia e tomografia."
+      "description": "Página oficial com edital, cronograma, gabaritos e resultados para Técnico em Radiologia, Tecnólogo em Radiologia, Mamografia e Tomografia."
     },
     {
-      "id": "tjrj-analista-2025-ti",
-      "title": "TJRJ Analista Judiciário: concurso FGV segue com arquivos de prova e resultados",
-      "organization": "FGV Conhecimento / TJRJ",
+      "id": "iti-cpnu2-tecnologia-2026",
+      "title": "ITI acompanha vagas de Ciência e Tecnologia no CPNU 2",
+      "organization": "Instituto Nacional de Tecnologia da Informação",
       "year": 2026,
-      "type": "Concurso em andamento",
-      "url": "https://conhecimento.fgv.br/concursos/tjrjservidores25/01",
-      "description": "Página oficial do concurso de Analista Judiciário do TJRJ com arquivos, prova objetiva, gabaritos e resultados publicados pela FGV."
-    },
-    {
-      "id": "mprj-analista-ti-2025",
-      "title": "MPRJ tem concurso FGV com Analista em Tecnologia da Informação",
-      "organization": "FGV Conhecimento / MPRJ",
-      "year": 2025,
-      "type": "Concurso em andamento",
-      "url": "https://conhecimento.fgv.br/concursos/mprj2025",
-      "description": "Concurso do Ministério Público do RJ inclui Analista do Ministério Público na especialização Tecnologia da Informação, com provas e gabaritos publicados."
-    },
-    {
-      "id": "dataprev-2026-ti-rj",
-      "title": "Dataprev abre concurso para Analista de Tecnologia da Informação com unidades no RJ",
-      "organization": "Dataprev",
-      "year": 2026,
-      "type": "Notícia oficial",
-      "url": "https://portaldtp.dataprev.gov.br/central-de-conteudos/noticias/dataprev-abre-concurso-publico-para-212-vagas-e-formacao-de-cadastro-de-reserva",
-      "description": "Notícia oficial informa concurso com 212 vagas e cadastro de reserva, incluindo oportunidades para unidades como Rio de Janeiro."
-    },
-    {
-      "id": "serpro-analistas-2026",
-      "title": "Serpro anuncia convocação de 310 analistas de tecnologia",
-      "organization": "Serpro",
-      "year": 2026,
-      "type": "Notícia oficial",
-      "url": "https://www.serpro.gov.br/menu/noticias/noticias-2026/terceiro-aditivo-concurso-serpro/",
-      "description": "Notícia oficial do Serpro informa terceiro aditivo de vagas do concurso de 2023 para analistas com especialização em tecnologia."
+      "type": "Tecnologia",
+      "status": "Concurso em andamento",
+      "url": "https://www.gov.br/iti/pt-br/acesso-a-informacao/servidores/concursos-publicos/concurso-publico/",
+      "description": "Página oficial informa vagas para Pesquisador, Tecnologista e Analista em Ciência e Tecnologia no CPNU 2, com áreas ligadas à tecnologia."
     }
   ]
 }

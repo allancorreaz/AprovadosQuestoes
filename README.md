@@ -1,29 +1,31 @@
-# AprovadosQuestoes
+# Aprovados Questões
 
-AprovadosQuestoes e uma plataforma de estudo para concursos com foco em questoes por banca, cargo, disciplina, assunto, ano e prova, com trilhas dedicadas para PF, ABIN e INCA Radioterapia.
+Aprovados Questões é uma plataforma gratuita de estudo para concursos, com foco em questões por banca, cargo, disciplina, assunto, ano e prova. O projeto tem trilhas para PF, ABIN, INCA Radioterapia, saúde no Rio de Janeiro e tecnologia.
 
-A interface foi remodelada para ficar mais proxima de uma plataforma de questoes: painel de treino, filtros multiplos dependentes, simulados nomeados, cronometro por sessao e por questao, revisao de erros e biblioteca publica de PDFs e editais.
+A interface foi remodelada para funcionar melhor no celular e no desktop, com menu mobile, filtros pesquisáveis, simulados nomeados, cronômetro persistente, revisão de erros, biblioteca pública de editais/provas e uma área de atualizações baseada em fontes oficiais.
 
-## O que esse projeto entrega hoje
+## O que o projeto entrega hoje
 
-- frontend estatico com visual de plataforma de questoes
-- API em Cloudflare Workers
-- banco em Cloudflare D1
-- filtros multiplos por cargo, prova, banca, disciplina, assunto e ano
-- dependencia entre disciplina e assuntos
-- simulados, provas e listas nomeadas
-- historico local no navegador
-- biblioteca aberta de editais e provas em PDF ou paginas oficiais
-- scripts para gerar base, preparar importacao no D1, revisar fontes abertas e fazer backup local
+- Frontend estático publicado no Cloudflare Workers.
+- API em Cloudflare Workers.
+- Banco de dados em Cloudflare D1.
+- Filtros múltiplos por cargo, prova, banca, disciplina, assunto e ano.
+- Dependência entre disciplina e assuntos.
+- Simulados, provas e listas nomeadas.
+- Histórico local no navegador.
+- Cronômetro com pausa e restauração após recarregar a página.
+- Cadastro, login e painel administrativo básico.
+- Biblioteca aberta de editais, provas e PDFs oficiais.
+- Scripts para gerar base, preparar importação no D1, revisar fontes abertas e fazer backup local.
 
 ## Arquitetura
 
 ```text
-frontend estatico -> Worker API -> Cloudflare D1
-                    \-> biblioteca publica de PDFs/editais
+frontend estático -> Worker API -> Cloudflare D1
+                    -> biblioteca pública de PDFs/editais
 ```
 
-A base completa nao vai no bundle publico. O frontend consome filtros e questoes pela API do Worker, que consulta o D1.
+A base completa não vai no bundle público. O frontend consome filtros e questões pela API do Worker, que consulta o D1.
 
 ## Estrutura do projeto
 
@@ -32,6 +34,7 @@ A base completa nao vai no bundle publico. O frontend consome filtros e questoes
 ├── app.js
 ├── index.html
 ├── library.json
+├── news.json
 ├── styles.css
 ├── worker/
 │   └── index.mjs
@@ -70,15 +73,15 @@ npm run serve
 
 ## O que cada script faz
 
-- `npm run generate:seed`: recria a base local de questoes tematicas.
+- `npm run generate:seed`: recria a base local de questões temáticas.
 - `npm run build:data`: consolida a base em `data/questions.generated.json` para uso interno.
 - `npm run lint:data`: valida o dataset consolidado.
-- `npm run generate:d1-seed`: transforma o dataset em SQL para importacao no D1.
-- `npm run sync:open`: verifica links das fontes abertas cadastradas e grava um relatorio em `outputs/open-sources-report.json`.
+- `npm run generate:d1-seed`: transforma o dataset em SQL para importação no D1.
+- `npm run sync:open`: verifica links das fontes abertas cadastradas e grava um relatório em `outputs/open-sources-report.json`.
 - `npm run backup:run`: cria um backup ZIP local do projeto em `C:\Projetos\Backups\AprovadosQuestoes`.
-- `npm run backup:install`: registra no Windows uma tarefa automatica para backup ao iniciar o sistema.
-- `npm run build`: gera a pasta `dist/` com os assets publicos.
-- `npm run serve`: sobe um servidor local simples para inspecao do frontend estatico.
+- `npm run backup:install`: registra no Windows uma tarefa automática para backup ao iniciar o sistema.
+- `npm run build`: gera a pasta `dist/` com os assets públicos.
+- `npm run serve`: sobe um servidor local simples para inspeção do frontend estático.
 
 ## Fluxo recomendado para atualizar a base
 
@@ -92,52 +95,34 @@ npm run sync:open
 
 ## Como publicar na Cloudflare
 
-### 1. Gerar base e SQL
-
 ```bash
 npm run build:data
 npm run generate:d1-seed
-```
-
-### 2. Aplicar schema no D1 remoto
-
-```bash
 wrangler d1 execute aprovados-questoes --remote --file=db/schema.sql
-```
-
-### 3. Importar a base no D1 remoto
-
-```bash
 wrangler d1 execute aprovados-questoes --remote --file=db/seed.sql
-```
-
-### 4. Gerar o frontend estatico
-
-```bash
 npm run build
-```
-
-### 5. Fazer o deploy
-
-```bash
 wrangler deploy
 ```
 
-## Biblioteca publica de PDFs e editais
+## Biblioteca pública de PDFs e editais
 
-O arquivo `library.json` alimenta a vitrine publica do site com materiais abertos, como:
+O arquivo `library.json` alimenta a vitrine pública do site com materiais abertos, como:
 
-- edital do INCA Radioterapia 004/2026
-- pagina oficial da PF com provas e gabaritos anteriores
-- edital historico de Agente da PF
-- edital recente da PF no Cebraspe
-- referencias publicas de ABIN
+- Edital do INCA Radioterapia 004/2026.
+- Página oficial da PF com provas e gabaritos anteriores.
+- Edital histórico de Agente da PF.
+- Edital recente da PF no Cebraspe.
+- Referências públicas de ABIN.
 
-A ideia aqui e exibir apenas materiais publicos e oficiais, sem colocar conteudo privado ou arquivos sensiveis dentro do repositório.
+A ideia é exibir apenas materiais públicos e oficiais, sem colocar conteúdo privado ou arquivos sensíveis dentro do repositório.
 
-## Backup automatico no Windows
+## Notícias e fontes oficiais
 
-Para instalar o backup automatico no boot do Windows:
+A página inicial lê `news.json`. Os itens devem usar fontes oficiais ou páginas públicas confiáveis. Nesta versão, a lista foi ajustada para priorizar marcos de agosto de 2026 em diante, incluindo INCA 004/2026, Dataprev 2026, FGV Conhecimento, SMS Rio e ITI/CPNU 2.
+
+## Backup automático no Windows
+
+Para instalar o backup automático no boot do Windows:
 
 ```bash
 npm run backup:install
@@ -163,6 +148,7 @@ Seguro para publicar:
 - `index.html`
 - `styles.css`
 - `library.json`
+- `news.json`
 - `worker/`
 - `db/schema.sql`
 - `scripts/`
@@ -170,49 +156,43 @@ Seguro para publicar:
 - `wrangler.toml` sem credenciais secretas
 - `data/source-manifest.json`
 
-## O que nao deve ir para o GitHub
+## O que não deve ir para o GitHub
 
 - `.wrangler/`
 - `data/questions.seed.json`
 - `data/questions.generated.json`
 - `db/seed.sql`
 - `.env`
-- tokens, cookies e chaves
-- backups zipados
-- materiais privados sem permissao de redistribuicao
+- Tokens, cookies e chaves.
+- Backups zipados.
+- Materiais privados sem permissão de redistribuição.
 
-## Seguranca
+## Segurança
 
-- o repositório atual nao deve expor credenciais
-- a base consolidada de questoes continua fora do GitHub
-- os bindings do Cloudflare ficam no `wrangler.toml`, mas sem segredo algum
-- o frontend nao leva o dataset inteiro junto no bundle publico
+- O repositório não deve expor credenciais.
+- A base consolidada de questões continua fora do GitHub.
+- Os bindings do Cloudflare ficam no `wrangler.toml`, mas sem segredo algum.
+- O frontend não leva o dataset inteiro junto no bundle público.
+- Senhas são armazenadas com sal e hash PBKDF2.
+- Sessões usam cookie `HttpOnly`, `Secure` e `SameSite=Lax`.
 
-## Situacao atual da base local
+## Situação atual da base local
 
-Na geracao mais recente, a base consolidada local chegou a:
+Na geração mais recente, a base consolidada local chegou a:
 
-- 700 questoes
-- 20 disciplinas
-- 45 assuntos
-- 10 provas ou trilhas
-
-## Proximos passos naturais
-
-- autenticação e progresso por usuario
-- favoritos e caderno de erros mais avancado
-- importador real de novos pacotes JSON em `data/imports/`
-- ranking por disciplina, banca e assunto
-- provas em modo tela cheia
+- 700 questões.
+- 20 disciplinas.
+- 45 assuntos.
+- 10 provas ou trilhas.
 
 ## Login, contas e administrador
 
 A aplicação possui uma primeira camada funcional de autenticação no Cloudflare Worker:
 
-- cadastro com e-mail, nome e senha forte;
-- senha armazenada com sal e hash PBKDF2;
-- sessão por cookie `HttpOnly`, `Secure` e `SameSite=Lax`;
-- painel administrativo para listar usuários cadastrados.
+- Cadastro com e-mail, nome e senha forte.
+- Senha armazenada com sal e hash PBKDF2.
+- Sessão por cookie seguro.
+- Painel administrativo para listar usuários cadastrados.
 
 Para uma conta nascer como administradora, configure o segredo `ADMIN_EMAIL` no Cloudflare antes de criar a conta:
 
@@ -222,10 +202,10 @@ wrangler secret put ADMIN_EMAIL
 
 Digite o e-mail do administrador quando o Wrangler pedir o valor. O segredo não fica no GitHub.
 
-## Notícias e fontes oficiais
+## Próximos passos naturais
 
-A página inicial lê `news.json` e `library.json`. Os itens cadastrados devem usar fontes oficiais ou páginas públicas confiáveis. Nesta versão foram adicionadas referências para RioSaúde, Prefeitura do Rio, SMS Rio, FGV/TJRJ, FGV/MPRJ, Dataprev e Serpro.
-
-## Cronômetro persistente
-
-O simulado ativo é salvo no navegador em `localStorage`. Ao recarregar a página, a sessão, respostas marcadas, tempo decorrido e estado pausado/ativo são restaurados.
+- Favoritos e caderno de erros mais avançado.
+- Importador real de novos pacotes JSON em `data/imports/`.
+- Ranking por disciplina, banca e assunto.
+- Provas em modo tela cheia.
+- Atualizador automático de oportunidades oficiais com revisão antes de publicar.

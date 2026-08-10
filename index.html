@@ -2,14 +2,18 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Aprovados Questões</title>
     <meta name="description" content="Plataforma de estudo para concursos com filtros pesquisáveis, simulados, cronômetro, notícias, editais e provas.">
     <link rel="stylesheet" href="./styles.css">
   </head>
   <body>
+    <div class="mobile-scrim" id="mobile-scrim" aria-hidden="true"></div>
     <div class="app-frame">
       <header class="app-header">
+        <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Abrir menu" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
         <div class="brand-area">
           <strong class="brand-name">Aprovados Questões</strong>
           <span class="brand-subtitle">PF, ABIN, INCA Radioterapia, saúde RJ e tecnologia</span>
@@ -23,6 +27,25 @@
         </nav>
       </header>
 
+      <nav id="section-nav" class="section-nav" aria-label="Navegação principal">
+        <button class="nav-pill active" type="button" data-target="study-section">Treino</button>
+        <button class="nav-pill" type="button" data-target="updates-section">Atualizações</button>
+        <button class="nav-pill" type="button" data-target="library-section">Arquivos</button>
+        <button class="nav-pill" type="button" data-target="saved-section">Sessões salvas</button>
+      </nav>
+
+      <section class="hero-panel" aria-label="Resumo do painel">
+        <div>
+          <p class="section-kicker">Painel de estudos</p>
+          <h1>Monte simulados limpos, rápidos e focados no edital.</h1>
+          <p>Filtre por cargo, prova, banca, disciplina e assunto. No celular, o conteúdo agora fica dividido por seções para não virar um paredão.</p>
+        </div>
+        <div class="hero-actions">
+          <a class="primary-button" href="#study-section">Começar treino</a>
+          <a class="ghost-button" href="#updates-section">Ver atualizações</a>
+        </div>
+      </section>
+
       <section class="dashboard-strip">
         <article class="metric-card"><span>Questões</span><strong id="metric-total">0</strong></article>
         <article class="metric-card"><span>Provas</span><strong id="metric-exams">0</strong></article>
@@ -31,13 +54,13 @@
         <article class="metric-card"><span>Revisão</span><strong id="metric-review">0</strong></article>
       </section>
 
-      <main class="workspace-grid">
+      <main id="study-section" class="workspace-grid app-section">
         <aside class="planner-column">
           <section class="panel planner-panel">
             <div class="panel-heading">
               <div>
                 <p class="section-kicker">Planejador</p>
-                <h1>Monte sua bateria</h1>
+                <h2>Monte sua bateria</h2>
               </div>
               <button id="reset-filters" class="ghost-button" type="button">Limpar</button>
             </div>
@@ -57,7 +80,7 @@
                   <option value="review">Revisão de erros</option>
                 </select>
               </label>
-              <label class="field">
+              <label class="field range-field">
                 <span>Quantidade</span>
                 <input id="count-filter" type="range" min="5" max="60" step="5" value="10">
                 <strong id="count-value">10 questões</strong>
@@ -76,8 +99,8 @@
             <button id="generate-session" class="primary-button full-button" type="button">Gerar sessão</button>
           </section>
 
-          <section class="panel saved-panel">
-            <div class="panel-heading compact"><div><p class="section-kicker">Biblioteca</p><h2>Sessões salvas</h2></div></div>
+          <section id="saved-section" class="panel saved-panel app-section">
+            <div class="panel-heading compact"><div><p class="section-kicker">Biblioteca pessoal</p><h2>Sessões salvas</h2></div></div>
             <div id="saved-sessions" class="saved-list empty-copy">Nenhum simulado salvo ainda.</div>
           </section>
         </aside>
@@ -112,15 +135,15 @@
             <div id="question-list" class="question-list empty-state">Gere seu primeiro bloco de estudo para começar.</div>
           </section>
 
-          <section class="content-grid">
-            <section class="panel news-panel">
-              <div class="panel-heading compact"><div><p class="section-kicker">Atualizações reais</p><h2>Notícias e concursos monitorados</h2></div></div>
-              <div id="news-list" class="news-list empty-copy">Carregando notícias...</div>
-            </section>
-            <section class="panel library-panel">
-              <div class="panel-heading compact"><div><p class="section-kicker">Arquivos</p><h2>Provas, editais e PDFs</h2></div></div>
-              <div id="library-list" class="library-list empty-copy">Carregando biblioteca...</div>
-            </section>
+          <section id="updates-section" class="panel news-panel app-section">
+            <div class="panel-heading compact"><div><p class="section-kicker">Atualizações reais</p><h2>Concursos e oportunidades monitoradas</h2></div></div>
+            <p class="section-note">Somente itens com fonte oficial e marco em agosto de 2026 ou posterior. Quando a inscrição já encerrou, o card aparece como acompanhamento ou prova futura.</p>
+            <div id="news-list" class="news-list empty-copy">Carregando atualizações...</div>
+          </section>
+
+          <section id="library-section" class="panel library-panel app-section">
+            <div class="panel-heading compact"><div><p class="section-kicker">Arquivos</p><h2>Provas, editais e PDFs</h2></div></div>
+            <div id="library-list" class="library-list empty-copy">Carregando biblioteca...</div>
           </section>
         </section>
       </main>

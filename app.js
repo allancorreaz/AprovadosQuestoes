@@ -19,6 +19,7 @@ const state = {
 
 const $ = (selector) => document.querySelector(selector);
 const elements = {
+  menuToggle: $("#menu-toggle"), mobileScrim: $("#mobile-scrim"), sectionNav: $("#section-nav"),
   roleFilter: $("#role-filter"), examFilter: $("#exam-filter"), boardFilter: $("#board-filter"), subjectFilter: $("#subject-filter"), topicFilter: $("#topic-filter"), yearFilter: $("#year-filter"),
   modeFilter: $("#mode-filter"), countFilter: $("#count-filter"), countValue: $("#count-value"), sessionName: $("#session-name"), questionList: $("#question-list"), sessionSummary: $("#session-summary"),
   sessionActions: $("#session-actions"), sessionProgress: $("#session-progress"), progressLabel: $("#progress-label"), progressDetail: $("#progress-detail"), progressBar: $("#progress-bar"),
@@ -123,7 +124,44 @@ function attachEvents() {
   elements.adminButton.addEventListener("click", openAdmin);
   elements.closeAdmin.addEventListener("click", () => elements.adminDialog.close());
   document.addEventListener("click", (event) => { if (!event.target.closest(".search-select")) closeAllDropdowns(); });
+  elements.menuToggle?.addEventListener("click", toggleMobileMenu);
+  elements.mobileScrim?.addEventListener("click", closeMobileMenu);
+  elements.sectionNav?.addEventListener("click", handleSectionNav);
+  window.addEventListener("resize", () => { if (window.innerWidth > 820) closeMobileMenu(); });
+  window.addEventListener("scroll", markActiveSection, { passive: true });
   window.addEventListener("beforeunload", persistDraft);
+  markActiveSection();
+}
+
+function toggleMobileMenu() {
+  const open = !document.body.classList.contains("nav-open");
+  document.body.classList.toggle("nav-open", open);
+  elements.menuToggle?.setAttribute("aria-expanded", String(open));
+}
+function closeMobileMenu() {
+  document.body.classList.remove("nav-open");
+  elements.menuToggle?.setAttribute("aria-expanded", "false");
+}
+function handleSectionNav(event) {
+  const button = event.target.closest("[data-target]");
+  if (!button) return;
+  const section = document.getElementById(button.dataset.target);
+  if (!section) return;
+  section.scrollIntoView({ behavior: "smooth", block: "start" });
+  closeMobileMenu();
+  markActiveSection(button.dataset.target);
+}
+function markActiveSection(forcedId = null) {
+  const buttons = [...document.querySelectorAll(".nav-pill[data-target]")];
+  if (!buttons.length) return;
+  const ids = buttons.map((button) => button.dataset.target);
+  const activeId = forcedId ?? ids.reduce((best, id) => {
+    const section = document.getElementById(id);
+    if (!section) return best;
+    const distance = Math.abs(section.getBoundingClientRect().top - 120);
+    return !best || distance < best.distance ? { id, distance } : best;
+  }, null)?.id;
+  buttons.forEach((button) => button.classList.toggle("active", button.dataset.target === activeId));
 }
 
 async function generateSession() {
@@ -217,7 +255,7 @@ function revealAnswer(card, question, selectedValue) { const result = card.query
 function toggleAnswers() { if (!state.sessionQuestions.length) return; state.showAnswers = !state.showAnswers; elements.showAnswers.textContent = state.showAnswers ? "Ocultar gabarito" : "Mostrar gabarito"; renderSession(); }
 function showNoQuestions(message, summary) { renderEmpty(message); elements.sessionSummary.textContent = summary; elements.sessionActions.classList.add("hidden"); elements.sessionProgress.classList.add("hidden"); }
 function refreshMetrics() { const history = getHistory(); const correct = history.filter((e) => e.correct).length; const wrong = new Set(history.filter((e) => !e.correct).map((e) => e.questionId)); elements.metricTotal.textContent = state.meta?.questions ?? 0; elements.metricExams.textContent = state.meta?.exams ?? 0; elements.metricSubjects.textContent = state.meta?.subjects ?? 0; elements.metricAccuracy.textContent = history.length ? `${percentage(correct, history.length)}%` : "0%"; elements.metricReview.textContent = wrong.size; }
-function renderResources(target, items) { if (!items.length) { target.className = `${target.id === "news-list" ? "news-list" : "library-list"} empty-copy`; target.textContent = "Nenhum item cadastrado."; return; } target.className = target.id === "news-list" ? "news-list" : "library-list"; target.innerHTML = ""; items.forEach((item) => { const node = elements.resourceTemplate.content.firstElementChild.cloneNode(true); node.querySelector(".resource-meta").textContent = `${item.organization} | ${item.type} | ${item.year}`; node.querySelector(".resource-title").textContent = item.title; node.querySelector(".resource-description").textContent = item.description; const link = node.querySelector(".resource-link"); link.href = item.url; link.textContent = item.type === "PDF" ? "Abrir PDF" : "Abrir fonte"; target.appendChild(node); }); }
+function renderResources(target, items) { if (!items.length) { target.className = `${target.id === "news-list" ? "news-list" : "library-list"} empty-copy`; target.textContent = "Nenhum item cadastrado."; return; } target.className = target.id === "news-list" ? "news-list" : "library-list"; target.innerHTML = ""; items.forEach((item) => { const node = elements.resourceTemplate.content.firstElementChild.cloneNode(true); const status = item.status ? ` | ${item.status}` : ""; node.querySelector(".resource-meta").textContent = `${item.organization} | ${item.type} | ${item.year}${status}`; node.querySelector(".resource-title").textContent = item.title; node.querySelector(".resource-description").textContent = item.description; const link = node.querySelector(".resource-link"); link.href = item.url; link.textContent = item.type === "PDF" ? "Abrir PDF" : "Abrir fonte oficial"; target.appendChild(node); }); }
 function startTimers() { stopTimers(); state.timerHandle = window.setInterval(updateVisibleTimers, 1000); updateVisibleTimers(); }
 function stopTimers() { if (state.timerHandle) window.clearInterval(state.timerHandle); state.timerHandle = null; }
 function updateVisibleTimers() { if (!state.currentSession) return; const elapsed = getElapsed(); elements.sessionTimer.textContent = formatDuration(elapsed); document.querySelectorAll(".question-timer").forEach((node) => node.textContent = formatDuration(elapsed)); }

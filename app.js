@@ -22,7 +22,7 @@ const state = {
 
 const $ = (selector) => document.querySelector(selector);
 const elements = {
-  menuToggle: $("#menu-toggle"), mobileScrim: $("#mobile-scrim"), sectionNav: $("#section-nav"), heroStart: $("#hero-start"), newsFilters: $("#news-filters"),
+  menuToggle: $("#menu-toggle"), mobileScrim: $("#mobile-scrim"), mobilePlannerToggle: $("#mobile-planner-toggle"), sectionNav: $("#section-nav"), heroStart: $("#hero-start"), newsFilters: $("#news-filters"),
   roleFilter: $("#role-filter"), examFilter: $("#exam-filter"), boardFilter: $("#board-filter"), subjectFilter: $("#subject-filter"), topicFilter: $("#topic-filter"), yearFilter: $("#year-filter"),
   modeFilter: $("#mode-filter"), countFilter: $("#count-filter"), countValue: $("#count-value"), sessionName: $("#session-name"), questionList: $("#question-list"), sessionSummary: $("#session-summary"),
   sessionActions: $("#session-actions"), sessionProgress: $("#session-progress"), progressLabel: $("#progress-label"), progressDetail: $("#progress-detail"), progressBar: $("#progress-bar"),
@@ -138,7 +138,11 @@ function intersectSets(a, b) { return new Set([...a].filter((value) => b.has(val
 function attachEvents() {
   elements.countFilter.addEventListener("input", () => elements.countValue.textContent = `${elements.countFilter.value} questões`);
   elements.generateSession.addEventListener("click", generateSession);
-  elements.heroStart?.addEventListener("click", () => { document.getElementById("study-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); if (!state.user) openAuth("login", "Entre para montar simulados e resolver questões."); });
+  elements.heroStart?.addEventListener("click", () => {
+    if (window.innerWidth <= 820 && !document.body.classList.contains("planner-open")) { toggleMobilePlanner(); return; }
+    document.getElementById("study-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!state.user) openAuth("login", "Entre para montar simulados e resolver questões.");
+  });
   elements.resetFilters.addEventListener("click", resetFilters);
   elements.checkSession.addEventListener("click", checkSession);
   elements.newSession.addEventListener("click", generateSession);
@@ -154,6 +158,7 @@ function attachEvents() {
   document.addEventListener("click", (event) => { if (!event.target.closest(".search-select")) closeAllDropdowns(); });
   elements.menuToggle?.addEventListener("click", toggleMobileMenu);
   elements.mobileScrim?.addEventListener("click", closeMobileMenu);
+  elements.mobilePlannerToggle?.addEventListener("click", toggleMobilePlanner);
   elements.sectionNav?.addEventListener("click", handleSectionNav);
   elements.newsFilters?.addEventListener("click", handleNewsFilter);
   window.addEventListener("resize", () => { if (window.innerWidth > 820) closeMobileMenu(); });
@@ -166,10 +171,18 @@ function toggleMobileMenu() {
   const open = !document.body.classList.contains("nav-open");
   document.body.classList.toggle("nav-open", open);
   elements.menuToggle?.setAttribute("aria-expanded", String(open));
+  elements.menuToggle?.setAttribute("aria-label", open ? "Fechar menu" : "Abrir menu");
 }
 function closeMobileMenu() {
   document.body.classList.remove("nav-open");
   elements.menuToggle?.setAttribute("aria-expanded", "false");
+  elements.menuToggle?.setAttribute("aria-label", "Abrir menu");
+}
+function toggleMobilePlanner() {
+  const open = !document.body.classList.contains("planner-open");
+  document.body.classList.toggle("planner-open", open);
+  elements.mobilePlannerToggle?.setAttribute("aria-expanded", String(open));
+  if (open) document.getElementById("study-planner")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 function handleSectionNav(event) {
   const button = event.target.closest("[data-target]");
@@ -210,6 +223,10 @@ async function generateSession() {
   }
   if (!questions.length) return showNoQuestions("Nenhuma questão foi encontrada com os filtros atuais.", "Ajuste os filtros e tente novamente.");
   startSession({ id: crypto.randomUUID(), name: sessionName, mode, startedAt: Date.now(), elapsedBeforePause: 0, paused: false, pauseStartedAt: null, targetTimeMs: getTargetTimeMs(mode, questions.length), filters: snapshotFilters(), count: questions.length }, questions, new Map());
+  if (window.innerWidth <= 820 && document.body.classList.contains("planner-open")) {
+    toggleMobilePlanner();
+    document.querySelector(".session-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 }
 
 function startSession(session, questions, answers) {

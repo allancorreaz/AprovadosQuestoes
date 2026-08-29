@@ -41,7 +41,7 @@
           <p>Filtre por cargo, prova, banca, disciplina e assunto. No celular, o conteúdo agora fica dividido por seções para não virar um paredão.</p>
         </div>
         <div class="hero-actions">
-          <button id="hero-start" class="primary-button" type="button">Come?ar treino</button>
+          <button id="hero-start" class="primary-button" type="button">Iniciar treino</button>
           <a class="ghost-button" href="#updates-section">Ver atualizações</a>
         </div>
       </section>
@@ -55,7 +55,8 @@
       </section>
 
       <main id="study-section" class="workspace-grid app-section">
-        <aside class="planner-column">
+        <button id="mobile-planner-toggle" class="mobile-planner-toggle" type="button" aria-controls="study-planner" aria-expanded="false"><span>Montar treino e filtros</span><span aria-hidden="true">⌄</span></button>
+        <aside id="study-planner" class="planner-column">
           <section class="panel planner-panel">
             <div class="panel-heading">
               <div>
@@ -82,7 +83,7 @@
               </label>
               <label class="field range-field">
                 <span>Quantidade</span>
-                <input id="count-filter" type="range" min="5" max="60" step="5" value="10">
+                <input id="count-filter" type="range" min="5" max="60" step="5" value="10" aria-label="Quantidade de questões">
                 <strong id="count-value">10 questões</strong>
               </label>
             </div>

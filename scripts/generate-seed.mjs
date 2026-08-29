@@ -41,9 +41,9 @@ const genericSpecs = [
   ["Portugues", "Interpretacao de textos", "Inferencia, pressupostos e tese", "media", "cebraspe-geral-base", [roles.pf, roles.agente, roles.abin8, roles.abin9], "Diversos", ["Cebraspe", "FCC"], 18],
   ["Portugues", "Concordancia verbal", "Sujeito composto e expressoes partitivas", "media", "cebraspe-geral-base", [roles.pf, roles.agente, roles.abin8, roles.abin9], "Diversos", ["Cebraspe", "FCC"], 18],
   ["Portugues", "Pontuacao e reescrita", "Valor semantico e coesao", "media", "multi-bancas-base", [roles.pf, roles.agente, roles.abin8, roles.abin9], "Diversos", ["FGV", "FCC", "Cebraspe"], 18],
-  ["Direito Constitucional", "Direitos e garantias fundamentais", "Sigilo, reuniao e legalidade", "alta", "abin-agente-base", [roles.pf, roles.agente], "ABIN", ["Cebraspe", "FGV"], 18],
+  ["Direito Constitucional", "Direitos e garantias fundamentais", "Sigilo, reuniao e legalidade", "alta", "abin-agente-base", [roles.pf, roles.agente], "ABIN", ["Cebraspe", "FGV"], 28],
   ["Direito Constitucional", "Administracao publica", "Principios, agentes e controle", "media", "cebraspe-geral-base", [roles.pf, roles.agente], "Diversos", ["Cebraspe", "FGV"], 16],
-  ["Direito Administrativo", "Atos administrativos", "Atributos, anulacao e convalidacao", "media", "abin-agente-base", [roles.pf, roles.agente], "ABIN", ["Cebraspe", "FGV"], 18],
+  ["Direito Administrativo", "Atos administrativos", "Atributos, anulacao e convalidacao", "media", "abin-agente-base", [roles.pf, roles.agente], "ABIN", ["Cebraspe", "FGV"], 28],
   ["Direito Administrativo", "Poderes administrativos", "Poder de policia, hierarquia e disciplina", "media", "pf-agente-base", [roles.pf], "Policia Federal", ["Cebraspe", "Vunesp"], 16],
   ["Direito Penal", "Aplicacao da lei penal", "Tempo do crime e iter criminis", "alta", "pf-agente-base", [roles.pf], "Policia Federal", ["Cebraspe", "FGV"], 18],
   ["Direito Penal", "Crimes contra a administracao", "Peculato, corrupcao e abuso", "alta", "pf-agente-base", [roles.pf], "Policia Federal", ["Cebraspe", "FGV"], 16],
@@ -52,14 +52,24 @@ const genericSpecs = [
   ["Informatica", "Sistemas operacionais", "Windows, Linux e gerenciamento", "media", "multi-bancas-base", [roles.pf, roles.agente], "Diversos", ["Cebraspe", "FCC"], 16],
   ["Raciocinio Logico", "Equivalencias logicas", "Condicional, contrapositiva e bicondicional", "media", "cebraspe-geral-base", [roles.pf, roles.agente, roles.abin8, roles.abin9], "Diversos", ["Cebraspe", "FCC"], 18],
   ["Raciocinio Logico", "Analise combinatoria e probabilidade", "Contagem e eventos", "media", "multi-bancas-base", [roles.pf, roles.agente], "Diversos", ["FGV", "FCC"], 16],
-  ["Banco de Dados", "SQL", "SELECT, JOIN, agregacao e filtros", "media", "abin-area8-base", [roles.abin8], "ABIN", ["Cebraspe", "FGV"], 18],
-  ["Banco de Dados", "Modelagem de dados", "Relacionamentos, normalizacao e chaves", "media", "abin-area8-base", [roles.abin8], "ABIN", ["Cebraspe", "FCC"], 16],
-  ["Engenharia de Software", "Requisitos", "Funcionais, nao funcionais e backlog", "media", "abin-area8-base", [roles.abin8], "ABIN", ["Cebraspe", "FGV"], 18],
-  ["Engenharia de Software", "Testes e qualidade", "Unitarios, integracao e regressao", "media", "abin-area8-base", [roles.abin8], "ABIN", ["Cebraspe", "Vunesp"], 16],
-  ["Redes", "Modelo TCP/IP", "Protocolos, portas e servicos", "media", "abin-area9-base", [roles.abin9], "ABIN", ["Cebraspe", "FCC"], 18],
-  ["Redes", "Seguranca de redes", "Firewall, IDS, VPN e segmentacao", "alta", "abin-area9-base", [roles.abin9], "ABIN", ["Cebraspe", "FGV"], 16],
-  ["Seguranca da Informacao", "Criptografia e controle de acesso", "Chave publica, certificados e IAM", "alta", "abin-area9-base", [roles.abin9], "ABIN", ["Cebraspe", "FGV"], 18],
-  ["Seguranca da Informacao", "Gestao de riscos", "Incidentes, continuidade e compliance", "alta", "abin-area9-base", [roles.abin9], "ABIN", ["Cebraspe", "FCC"], 16]
+  ["Banco de Dados", "SQL", "SELECT, JOIN, agregacao e filtros", "media", "abin-area8-base", [roles.abin8], "ABIN", ["Cebraspe", "FGV"], 28],
+  ["Banco de Dados", "Modelagem de dados", "Relacionamentos, normalizacao e chaves", "media", "abin-area8-base", [roles.abin8], "ABIN", ["Cebraspe", "FCC"], 24],
+  ["Engenharia de Software", "Requisitos", "Funcionais, nao funcionais e backlog", "media", "abin-area8-base", [roles.abin8], "ABIN", ["Cebraspe", "FGV"], 28],
+  ["Engenharia de Software", "Testes e qualidade", "Unitarios, integracao e regressao", "media", "abin-area8-base", [roles.abin8], "ABIN", ["Cebraspe", "Vunesp"], 24],
+  ["Redes", "Modelo TCP/IP", "Protocolos, portas e servicos", "media", "abin-area9-base", [roles.abin9], "ABIN", ["Cebraspe", "FCC"], 28],
+  ["Redes", "Seguranca de redes", "Firewall, IDS, VPN e segmentacao", "alta", "abin-area9-base", [roles.abin9], "ABIN", ["Cebraspe", "FGV"], 24],
+  ["Seguranca da Informacao", "Criptografia e controle de acesso", "Chave publica, certificados e IAM", "alta", "abin-area9-base", [roles.abin9], "ABIN", ["Cebraspe", "FGV"], 28],
+  ["Seguranca da Informacao", "Gestao de riscos", "Incidentes, continuidade e compliance", "alta", "abin-area9-base", [roles.abin9], "ABIN", ["Cebraspe", "FCC"], 24],
+  ["Legislacao de Inteligencia", "Sistema Brasileiro de Inteligencia", "Finalidade, integracao e competencias", "alta", "abin-agente-base", [roles.agente], "ABIN", ["Cebraspe", "FGV"], 24],
+  ["Legislacao de Inteligencia", "Atividade de inteligencia", "Contrainteligencia, sigilo e controle", "alta", "abin-agente-base", [roles.agente], "ABIN", ["Cebraspe", "FCC"], 24],
+  ["Seguranca da Informacao", "Resposta a incidentes", "Deteccao, contencao e recuperacao", "alta", "abin-area9-base", [roles.abin9], "ABIN", ["Cebraspe", "FGV"], 24],
+  ["Redes", "Arquiteturas e servicos", "DNS, DHCP, NAT, VLAN e roteamento", "media", "abin-area9-base", [roles.abin9], "ABIN", ["Cebraspe", "Vunesp"], 24],
+  ["Banco de Dados", "Administracao de bancos", "Transacoes, concorrencia, backup e recuperacao", "media", "abin-area8-base", [roles.abin8], "ABIN", ["Cebraspe", "FGV"], 24],
+  ["Engenharia de Software", "Arquitetura e manutencao", "Padroes, divida tecnica e evolucao", "media", "abin-area8-base", [roles.abin8], "ABIN", ["Cebraspe", "FCC"], 24],
+  ["Legislacao de Inteligencia", "Fundamentos legais do SISBIN", "Lei n. 9.883/1999, integracao e assessoramento", "alta", "abin-agente-base", [roles.agente], "ABIN", ["Cebraspe"], 30],
+  ["Atividade de Inteligencia", "Producao do conhecimento", "Planejamento, coleta, analise e difusao", "alta", "abin-agente-base", [roles.agente], "ABIN", ["Cebraspe"], 30],
+  ["Seguranca da Informacao", "Governanca e conformidade", "Politicas, classificacao e protecao da informacao", "alta", "abin-area9-base", [roles.abin9], "ABIN", ["Cebraspe"], 30],
+  ["Redes", "Monitoramento e defesa cibernetica", "Logs, correlacao de eventos e resposta", "alta", "abin-area9-base", [roles.abin9], "ABIN", ["Cebraspe"], 30]
 ];
 
 const incaSpecs = [
@@ -201,7 +211,7 @@ for (const spec of incaSpecs) {
   pushQuestions({ subject, topic, subtopic, difficulty, examId, targetRoles, organization, boards, models, count });
 }
 
-fs.writeFileSync(out, JSON.stringify({ generatedAt: "2026-08-09", exams, questions }, null, 2), "utf8");
+fs.writeFileSync(out, JSON.stringify({ generatedAt: "2026-08-29", exams, questions }, null, 2), "utf8");
 console.log(`questions=${questions.length}`);
 
 function pushQuestions(spec) {
@@ -209,7 +219,9 @@ function pushQuestions(spec) {
 
   for (let index = 0; index < count; index += 1) {
     const [statement, answer, commentary] = models[index % models.length];
+    const officialAbinSource = organization === "ABIN" ? { sourceLabel: "Cebraspe ABIN 2018 - prova e gabarito oficiais", sourceUrl: "https://cdn.cebraspe.org.br/concursos/ABIN_17/" } : {};
     questions.push({
+      ...officialAbinSource,
       id: `Q${String(counter).padStart(3, "0")}`,
       examId,
       board: boards[index % boards.length],

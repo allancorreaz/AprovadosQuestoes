@@ -1,4 +1,4 @@
-﻿import fs from "node:fs/promises";
+import fs from "node:fs/promises";
 import path from "node:path";
 
 const root = process.cwd();
@@ -23,7 +23,7 @@ async function main() {
   }
 
   for (const question of dataset.questions) {
-    lines.push(`INSERT OR REPLACE INTO questions (id, exam_id, board, organization, year, subject, topic, subtopic, difficulty, statement, answer, commentary) VALUES ('${esc(question.id)}', '${esc(question.examId)}', '${esc(question.board)}', '${esc(question.organization)}', ${Number(question.year)}, '${esc(question.subject)}', '${esc(question.topic)}', '${esc(question.subtopic ?? "")}', '${esc(question.difficulty ?? "")}', '${esc(question.statement)}', '${esc(question.answer)}', '${esc(question.commentary ?? "")}');`);
+    lines.push(`INSERT OR REPLACE INTO questions (id, exam_id, board, organization, year, subject, topic, subtopic, difficulty, statement, answer, commentary, source_label, source_url) VALUES ('${esc(question.id)}', '${esc(question.examId)}', '${esc(question.board)}', '${esc(question.organization)}', ${Number(question.year)}, '${esc(question.subject)}', '${esc(question.topic)}', '${esc(question.subtopic ?? "")}', '${esc(question.difficulty ?? "")}', '${esc(question.statement)}', '${esc(question.answer)}', '${esc(question.commentary ?? "")}', '${esc(question.sourceLabel ?? "")}', '${esc(question.sourceUrl ?? "")}');`);
 
     for (const roleName of question.targetRoles ?? []) {
       const roleId = roleSlug(roleName);

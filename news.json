@@ -7,49 +7,65 @@
       "organization": "INCA / INTEC",
       "year": 2026,
       "type": "Edital aberto",
-      "status": "Inscrições: 04/08/2026 a 11/09/2026",
+      "area": ["radiologia"],
+      "status": "Inscrições: 04/08/2026 a 11/09/2026 | Prova: 18/10/2026",
       "url": "https://concursosintec.org.br/processo-seletivo/inca-instituto-nacional-de-cancer/edital/004-2026/publicacao/edital/",
-      "description": "Edital nº 004/2026 publicado em 03/08/2026. A prova objetiva está prevista para 18/10/2026 e o curso começa em 01/03/2027."
-    },
-    {
-      "id": "dataprev-2026-ti-prova-outubro",
-      "title": "Dataprev 2026 mantém concurso de TI em andamento, com prova em outubro",
-      "organization": "Dataprev / FGV",
-      "year": 2026,
-      "type": "Prova futura",
-      "status": "Prova prevista: 11/10/2026",
-      "url": "https://conhecimento.fgv.br/concursos/dataprev26",
-      "description": "Concurso para cargos de nível superior, incluindo Analista de Tecnologia da Informação. A notícia oficial da Dataprev informa unidades como Rio de Janeiro."
-    },
-    {
-      "id": "fgv-concursos-andamento-2026",
-      "title": "FGV lista concursos em andamento para acompanhamento diário",
-      "organization": "FGV Conhecimento",
-      "year": 2026,
-      "type": "Monitoramento oficial",
-      "status": "Lista atualizada pela banca",
-      "url": "https://conhecimento.fgv.br/concursos?page=0",
-      "description": "Página oficial da banca com concursos em andamento, incluindo CPNU 2, Dataprev, DPERJ, Prefeitura de Macaé e outros certames relevantes."
+      "description": "Edital nº 004/2026 publicado em 03/08/2026, com formação no Rio de Janeiro e conteúdo alinhado à trilha de Radioterapia do projeto."
     },
     {
       "id": "sms-rio-radiologia-2026-segundo-semestre",
-      "title": "SMS Rio reúne materiais de Radiologia para o 2º semestre de 2026",
+      "title": "SMS Rio reúne materiais oficiais de Radiologia para o 2º semestre de 2026",
       "organization": "Secretaria Municipal de Saúde do Rio",
       "year": 2026,
       "type": "Saúde RJ",
+      "area": ["radiologia"],
       "status": "Materiais oficiais de 2026",
       "url": "https://saude.prefeitura.rio/gestao-de-pessoas/",
       "description": "Página oficial com edital, cronograma, gabaritos e resultados para Técnico em Radiologia, Tecnólogo em Radiologia, Mamografia e Tomografia."
     },
     {
-      "id": "iti-cpnu2-tecnologia-2026",
-      "title": "ITI acompanha vagas de Ciência e Tecnologia no CPNU 2",
-      "organization": "Instituto Nacional de Tecnologia da Informação",
+      "id": "dataprev-2026-ti-rj",
+      "title": "Dataprev 2026 tem vagas de TI e oportunidades para unidades como Rio de Janeiro",
+      "organization": "Dataprev / FGV",
       "year": 2026,
       "type": "Tecnologia",
-      "status": "Concurso em andamento",
-      "url": "https://www.gov.br/iti/pt-br/acesso-a-informacao/servidores/concursos-publicos/concurso-publico/",
-      "description": "Página oficial informa vagas para Pesquisador, Tecnologista e Analista em Ciência e Tecnologia no CPNU 2, com áreas ligadas à tecnologia."
+      "area": ["ti", "superior"],
+      "status": "Inscrições até 06/08/2026 | Prova: 11/10/2026",
+      "url": "https://portaldtp.dataprev.gov.br/central-de-conteudos/noticias/dataprev-abre-concurso-publico-para-212-vagas-e-formacao-de-cadastro-de-reserva",
+      "description": "Notícia oficial informa cargos de Analista de Tecnologia da Informação e Analista de Processamento, ambos de nível superior, com oportunidades para Rio de Janeiro e provas em todos os estados."
+    },
+    {
+      "id": "fgv-dataprev-2026-acompanhamento",
+      "title": "FGV mantém página de acompanhamento do concurso Dataprev 2026",
+      "organization": "FGV Conhecimento",
+      "year": 2026,
+      "type": "Página da banca",
+      "area": ["ti", "superior"],
+      "status": "Prova prevista: 11/10/2026",
+      "url": "https://conhecimento.fgv.br/concursos/dataprev26",
+      "description": "Página da banca para consultar edital, comunicados, cronograma, cartão, prova e gabaritos quando forem publicados."
+    },
+    {
+      "id": "dprj-defensor-2026-rj",
+      "title": "DPRJ terá prova objetiva no Rio de Janeiro em 30/08/2026",
+      "organization": "Defensoria Pública do Estado do Rio de Janeiro",
+      "year": 2026,
+      "type": "Nível superior",
+      "area": ["superior"],
+      "status": "Prova objetiva: 30/08/2026 no Rio de Janeiro",
+      "url": "https://defensoria.rj.def.br/noticia/detalhes/32700-DPRJ-publica-edital-do-XXIX-Concurso-para-Ingresso-na-Classe-Inicial-da-Carreira",
+      "description": "Fonte oficial informa edital para Defensor Público Substituto, com prova preliminar objetiva na cidade do Rio de Janeiro. Requer formação jurídica, então fica em nível superior, não em ADS."
+    },
+    {
+      "id": "fgv-concursos-rj-monitoramento-2026",
+      "title": "FGV lista concursos em andamento para monitoramento de novas publicações",
+      "organization": "FGV Conhecimento",
+      "year": 2026,
+      "type": "Monitoramento oficial",
+      "area": ["ti", "superior"],
+      "status": "Acompanhar novas publicações da banca",
+      "url": "https://conhecimento.fgv.br/concursos?page=0",
+      "description": "Página oficial da FGV para acompanhar concursos com publicações em andamento. Use como fonte de verificação antes de incluir novos editais no banco do projeto."
     }
   ]
 }

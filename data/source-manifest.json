@@ -1,4 +1,4 @@
-﻿{
+{
   "sources": [
     {
       "id": "inca-edital-004-2026",
@@ -27,6 +27,13 @@
       "kind": "open-library",
       "url": "https://www.cebraspe.org.br/abin-e-cebraspe-assinam-contrato-para-realizacao-de-novo-concurso/",
       "notes": "Historico publico do concurso da ABIN."
+    },
+    {
+      "id": "abin-2018-provas-gabaritos-cebraspe",
+      "label": "ABIN 2018 - Provas e gabaritos definitivos",
+      "kind": "official-exam",
+      "url": "https://cdn.cebraspe.org.br/concursos/ABIN_17/",
+      "notes": "Acervo oficial do Cebraspe com cadernos de prova e gabaritos definitivos do concurso ABIN 2018."
     }
   ]
 }

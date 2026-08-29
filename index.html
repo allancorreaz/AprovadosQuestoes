@@ -41,7 +41,7 @@
           <p>Filtre por cargo, prova, banca, disciplina e assunto. No celular, o conteúdo agora fica dividido por seções para não virar um paredão.</p>
         </div>
         <div class="hero-actions">
-          <a class="primary-button" href="#study-section">Começar treino</a>
+          <button id="hero-start" class="primary-button" type="button">Come?ar treino</button>
           <a class="ghost-button" href="#updates-section">Ver atualizações</a>
         </div>
       </section>
@@ -138,7 +138,8 @@
           <section id="updates-section" class="panel news-panel app-section">
             <div class="panel-heading compact"><div><p class="section-kicker">Atualizações reais</p><h2>Concursos e oportunidades monitoradas</h2></div></div>
             <p class="section-note">Somente itens com fonte oficial e marco em agosto de 2026 ou posterior. Quando a inscrição já encerrou, o card aparece como acompanhamento ou prova futura.</p>
-            <div id="news-list" class="news-list empty-copy">Carregando atualizações...</div>
+            <div id="news-filters" class="news-filter-bar" aria-label="Filtrar atualiza??es por ?rea"></div>
+            <div id="news-list" class="news-list empty-copy">Carregando atualiza??es...</div>
           </section>
 
           <section id="library-section" class="panel library-panel app-section">
@@ -180,8 +181,9 @@
         <header class="question-topline"><div><p class="question-badges"></p><h3 class="question-title"></h3></div><div class="question-side-meta"><span class="question-id"></span><span class="question-timer">00:00</span></div></header>
         <p class="question-statement"></p>
         <div class="question-options" role="radiogroup"></div>
-        <div class="question-footer"><button class="ghost-button toggle-commentary" type="button">Ver comentário</button><p class="question-result hidden"></p></div>
+        <div class="question-footer"><button class="ghost-button toggle-commentary" type="button">Ver comentário</button><a class="question-source hidden" target="_blank" rel="noopener noreferrer">Fonte oficial</a><p class="question-result hidden"></p></div>
         <div class="question-commentary hidden"></div>
+        <label class="question-note"><span>Minhas anotações</span><textarea class="question-note-input" rows="3" placeholder="Registre aqui uma observação para revisar depois."></textarea></label>
       </article>
     </template>
 

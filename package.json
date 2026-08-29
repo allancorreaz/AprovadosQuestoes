@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "aprovados-questoes",
   "version": "2.1.0",
   "private": true,
@@ -11,7 +11,7 @@
     "generate:d1-seed": "node scripts/generate-d1-seed.mjs",
     "sync:open": "node scripts/sync-open-sources.mjs",
     "backup:run": "powershell -ExecutionPolicy Bypass -File scripts/backup-project.ps1",
-    "backup:install": "powershell -ExecutionPolicy Bypass -File scripts/install-backup-task.ps1",
-    "build": "node scripts/prepare-static.mjs"
+    "build": "node scripts/prepare-static.mjs",
+    "backup:disable": "powershell -ExecutionPolicy Bypass -File scripts/install-backup-task.ps1"
   }
 }

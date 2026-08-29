@@ -1,12 +1,14 @@
 const HISTORY_KEY = "aprovados-questoes-history";
 const SAVED_SESSIONS_KEY = "aprovados-questoes-saved-sessions";
 const DRAFT_KEY = "aprovados-questoes-active-session";
+const NOTES_KEY = "aprovados-questoes-question-notes";
 
 const state = {
   filters: null,
   meta: null,
   library: [],
   news: [],
+  newsArea: "all",
   user: null,
   sessionQuestions: [],
   showAnswers: false,
@@ -14,12 +16,13 @@ const state = {
   currentSession: null,
   questionTimerStarts: new Map(),
   selectedAnswers: new Map(),
+  questionNotes: new Map(),
   filterControls: {}
 };
 
 const $ = (selector) => document.querySelector(selector);
 const elements = {
-  menuToggle: $("#menu-toggle"), mobileScrim: $("#mobile-scrim"), sectionNav: $("#section-nav"),
+  menuToggle: $("#menu-toggle"), mobileScrim: $("#mobile-scrim"), sectionNav: $("#section-nav"), heroStart: $("#hero-start"), newsFilters: $("#news-filters"),
   roleFilter: $("#role-filter"), examFilter: $("#exam-filter"), boardFilter: $("#board-filter"), subjectFilter: $("#subject-filter"), topicFilter: $("#topic-filter"), yearFilter: $("#year-filter"),
   modeFilter: $("#mode-filter"), countFilter: $("#count-filter"), countValue: $("#count-value"), sessionName: $("#session-name"), questionList: $("#question-list"), sessionSummary: $("#session-summary"),
   sessionActions: $("#session-actions"), sessionProgress: $("#session-progress"), progressLabel: $("#progress-label"), progressDetail: $("#progress-detail"), progressBar: $("#progress-bar"),
@@ -53,31 +56,33 @@ async function bootstrap() {
   renderAuthState();
   renderSavedSessions();
   renderResources(elements.libraryList, state.library);
-  renderResources(elements.newsList, state.news);
+  renderNewsFilters();
+  renderResources(elements.newsList, getFilteredNews());
   await restoreDraft();
   if (!state.currentSession) renderEmpty("Gere seu primeiro bloco de estudo para começar.");
 }
 
 function createFilterControls() {
-  state.filterControls.roles = createSearchableSelect(elements.roleFilter, state.filters.roles ?? [], "Selecione cargos", "Buscar cargo...");
-  state.filterControls.exams = createSearchableSelect(elements.examFilter, state.filters.exams ?? [], "Selecione provas ou trilhas", "Buscar prova...");
-  state.filterControls.boards = createSearchableSelect(elements.boardFilter, state.filters.boards ?? [], "Selecione bancas", "Buscar banca...");
-  state.filterControls.subjects = createSearchableSelect(elements.subjectFilter, state.filters.subjects ?? [], "Selecione disciplinas", "Buscar disciplina...");
-  state.filterControls.topics = createSearchableSelect(elements.topicFilter, state.filters.topics ?? [], "Selecione assuntos", "Buscar assunto...");
-  state.filterControls.years = createSearchableSelect(elements.yearFilter, state.filters.years ?? [], "Selecione anos", "Buscar ano...");
-  syncTopicOptions();
+  state.filterControls.roles = createSearchableSelect("roles", elements.roleFilter, state.filters.roles ?? [], "Selecione cargos", "Buscar cargo...");
+  state.filterControls.exams = createSearchableSelect("exams", elements.examFilter, state.filters.exams ?? [], "Selecione provas ou trilhas", "Buscar prova...");
+  state.filterControls.boards = createSearchableSelect("boards", elements.boardFilter, state.filters.boards ?? [], "Selecione bancas", "Buscar banca...");
+  state.filterControls.subjects = createSearchableSelect("subjects", elements.subjectFilter, state.filters.subjects ?? [], "Selecione disciplinas", "Buscar disciplina...");
+  state.filterControls.topics = createSearchableSelect("topics", elements.topicFilter, state.filters.topics ?? [], "Selecione assuntos", "Buscar assunto...");
+  state.filterControls.years = createSearchableSelect("years", elements.yearFilter, state.filters.years ?? [], "Selecione anos", "Buscar ano...");
+  applyFilterAvailability();
 }
 
-function createSearchableSelect(container, values, placeholder, searchPlaceholder) {
-  const control = { container, values: [...values], selected: new Set(), placeholder, searchPlaceholder, searchTerm: "", allowedValues: null };
-  container.innerHTML = `<div class="select-shell"><button type="button" class="select-trigger"><span class="select-trigger-copy"><span class="select-placeholder"></span><span class="select-summary"></span></span><span class="select-caret">▼</span></button><div class="select-dropdown hidden"><input class="select-search-input" autocomplete="off"><div class="select-toolbar"><button type="button" class="ghost-button select-all-button">Selecionar visíveis</button><button type="button" class="ghost-button clear-button">Limpar</button></div><div class="select-options"></div></div></div>`;
-  Object.assign(control, { trigger: container.querySelector(".select-trigger"), dropdown: container.querySelector(".select-dropdown"), placeholderNode: container.querySelector(".select-placeholder"), summary: container.querySelector(".select-summary"), input: container.querySelector(".select-search-input"), optionsNode: container.querySelector(".select-options") });
+function createSearchableSelect(key, container, values, placeholder, searchPlaceholder) {
+  const control = { key, container, values: [...values], selected: new Set(), placeholder, searchPlaceholder, searchTerm: "", allowedValues: null };
+  container.innerHTML = `<div class="select-shell"><button type="button" class="select-trigger"><span class="select-trigger-copy"><span class="select-placeholder"></span><span class="select-summary"></span></span><span class="select-caret">&#9662;</span></button><div class="select-dropdown hidden"><div class="select-dropdown-head"><strong>Filtrar</strong><button type="button" class="select-close-button" aria-label="Fechar seleção">&times;</button></div><input class="select-search-input" autocomplete="off"><div class="select-toolbar"><button type="button" class="ghost-button select-all-button">Selecionar visíveis</button><button type="button" class="ghost-button clear-button">Limpar</button></div><div class="select-options"></div></div></div>`;
+  Object.assign(control, { trigger: container.querySelector(".select-trigger"), dropdown: container.querySelector(".select-dropdown"), placeholderNode: container.querySelector(".select-placeholder"), summary: container.querySelector(".select-summary"), input: container.querySelector(".select-search-input"), optionsNode: container.querySelector(".select-options"), closeButton: container.querySelector(".select-close-button") });
   control.placeholderNode.textContent = placeholder;
   control.input.placeholder = searchPlaceholder;
-  control.trigger.addEventListener("click", () => toggleDropdown(control));
+  control.trigger.addEventListener("click", () => { if (!requireAuth("Entre para usar os filtros e montar seu simulado.")) return; toggleDropdown(control); });
+  control.closeButton.addEventListener("click", closeAllDropdowns);
   control.input.addEventListener("input", () => { control.searchTerm = control.input.value.trim().toLocaleLowerCase("pt-BR"); renderSearchableSelect(control); });
-  container.querySelector(".clear-button").addEventListener("click", () => { control.selected.clear(); renderSearchableSelect(control); if (control === state.filterControls.subjects) syncTopicOptions(); });
-  container.querySelector(".select-all-button").addEventListener("click", () => { getVisibleValues(control).forEach((value) => control.selected.add(value)); renderSearchableSelect(control); if (control === state.filterControls.subjects) syncTopicOptions(); });
+  container.querySelector(".clear-button").addEventListener("click", () => { control.selected.clear(); renderSearchableSelect(control); applyFilterAvailability(); });
+  container.querySelector(".select-all-button").addEventListener("click", () => { getVisibleValues(control).forEach((value) => control.selected.add(value)); renderSearchableSelect(control); applyFilterAvailability(); });
   renderSearchableSelect(control);
   return control;
 }
@@ -95,7 +100,7 @@ function renderSearchableSelect(control) {
     const label = document.createElement("label");
     label.className = `select-option${control.selected.has(value) ? " checked" : ""}`;
     label.innerHTML = `<input type="checkbox" ${control.selected.has(value) ? "checked" : ""}><span>${escapeHtml(value)}</span>`;
-    label.querySelector("input").addEventListener("change", (event) => { event.target.checked ? control.selected.add(value) : control.selected.delete(value); renderSearchableSelect(control); if (control === state.filterControls.subjects) syncTopicOptions(); });
+    label.querySelector("input").addEventListener("change", (event) => { event.target.checked ? control.selected.add(value) : control.selected.delete(value); renderSearchableSelect(control); applyFilterAvailability(); });
     control.optionsNode.appendChild(label);
   });
 }
@@ -106,11 +111,34 @@ function getVisibleValues(control) {
 }
 function toggleDropdown(control) { const open = control.dropdown.classList.contains("hidden"); closeAllDropdowns(); if (open) { control.dropdown.classList.remove("hidden"); setTimeout(() => control.input.focus(), 0); } }
 function closeAllDropdowns() { Object.values(state.filterControls).forEach((control) => control?.dropdown?.classList.add("hidden")); }
-function syncTopicOptions() { const subjects = getSelected(state.filterControls.subjects); if (!subjects.length) { state.filterControls.topics.allowedValues = null; renderSearchableSelect(state.filterControls.topics); return; } const allowed = new Set(); subjects.forEach((subject) => (state.filters.subjectTopicMap?.[subject] ?? []).forEach((topic) => allowed.add(topic))); [...state.filterControls.topics.selected].forEach((topic) => { if (!allowed.has(topic)) state.filterControls.topics.selected.delete(topic); }); state.filterControls.topics.allowedValues = [...allowed]; renderSearchableSelect(state.filterControls.topics); }
+function applyFilterAvailability() {
+  const controls = state.filterControls;
+  const targetMap = { roles: "role", exams: "exam", boards: "board", subjects: "subject", topics: "topic", years: "year" };
+  const sourceMap = { roles: "role", exams: "exam", boards: "board", subjects: "subject", topics: "topic", years: "year" };
+  for (const [targetKey, control] of Object.entries(controls)) {
+    let allowed = null;
+    for (const [sourceKey, sourceControl] of Object.entries(controls)) {
+      if (sourceKey === targetKey) continue;
+      const selected = getSelected(sourceControl);
+      if (!selected.length) continue;
+      const sourceName = sourceMap[sourceKey];
+      const targetName = targetMap[targetKey];
+      const fromSource = new Set();
+      selected.forEach((value) => (state.filters.maps?.[sourceName]?.[value] ?? []).forEach((item) => fromSource.add(String(item))));
+      allowed = allowed ? intersectSets(allowed, fromSource) : fromSource;
+    }
+    control.allowedValues = allowed ? [...allowed] : null;
+    [...control.selected].forEach((value) => { if (control.allowedValues && !control.allowedValues.includes(String(value))) control.selected.delete(value); });
+    renderSearchableSelect(control);
+  }
+}
+function intersectSets(a, b) { return new Set([...a].filter((value) => b.has(value))); }
+
 
 function attachEvents() {
   elements.countFilter.addEventListener("input", () => elements.countValue.textContent = `${elements.countFilter.value} questões`);
   elements.generateSession.addEventListener("click", generateSession);
+  elements.heroStart?.addEventListener("click", () => { document.getElementById("study-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); if (!state.user) openAuth("login", "Entre para montar simulados e resolver questões."); });
   elements.resetFilters.addEventListener("click", resetFilters);
   elements.checkSession.addEventListener("click", checkSession);
   elements.newSession.addEventListener("click", generateSession);
@@ -127,6 +155,7 @@ function attachEvents() {
   elements.menuToggle?.addEventListener("click", toggleMobileMenu);
   elements.mobileScrim?.addEventListener("click", closeMobileMenu);
   elements.sectionNav?.addEventListener("click", handleSectionNav);
+  elements.newsFilters?.addEventListener("click", handleNewsFilter);
   window.addEventListener("resize", () => { if (window.innerWidth > 820) closeMobileMenu(); });
   window.addEventListener("scroll", markActiveSection, { passive: true });
   window.addEventListener("beforeunload", persistDraft);
@@ -165,6 +194,7 @@ function markActiveSection(forcedId = null) {
 }
 
 async function generateSession() {
+  if (!requireAuth("Entre para gerar simulados, provas e listas de questões.")) return;
   const mode = elements.modeFilter.value;
   const limit = Number(elements.countFilter.value);
   const sessionName = elements.sessionName.value.trim() || defaultSessionName();
@@ -214,12 +244,17 @@ function renderSession() {
       const label = document.createElement("label");
       label.className = "option";
       label.innerHTML = `<input type="radio" name="${question.id}" value="${option.id}" ${state.selectedAnswers.get(question.id) === option.id ? "checked" : ""}><span><strong>${option.id}.</strong> ${option.text}</span>`;
-      label.querySelector("input").addEventListener("change", (event) => { state.selectedAnswers.set(question.id, event.target.value); updateProgress(); persistDraft(); });
+      label.querySelector("input").addEventListener("change", (event) => { state.selectedAnswers.set(question.id, event.target.value); if (event.target.value !== question.answer) revealAnswer(node, question, event.target.value); updateProgress(); persistDraft(); });
       options.appendChild(label);
     });
     const commentary = node.querySelector(".question-commentary");
     commentary.textContent = question.commentary;
     node.querySelector(".toggle-commentary").addEventListener("click", () => commentary.classList.toggle("hidden"));
+    const source = node.querySelector(".question-source");
+    if (question.sourceUrl) { source.href = question.sourceUrl; source.textContent = question.sourceLabel || "Fonte oficial"; source.classList.remove("hidden"); }
+    const noteInput = node.querySelector(".question-note-input");
+    noteInput.value = state.questionNotes.get(question.id) ?? "";
+    noteInput.addEventListener("input", () => { state.questionNotes.set(question.id, noteInput.value); persistQuestionNotes(); persistDraft(); });
     if (state.showAnswers) revealAnswer(node, question, null);
     elements.questionList.appendChild(node);
   });
@@ -255,6 +290,20 @@ function revealAnswer(card, question, selectedValue) { const result = card.query
 function toggleAnswers() { if (!state.sessionQuestions.length) return; state.showAnswers = !state.showAnswers; elements.showAnswers.textContent = state.showAnswers ? "Ocultar gabarito" : "Mostrar gabarito"; renderSession(); }
 function showNoQuestions(message, summary) { renderEmpty(message); elements.sessionSummary.textContent = summary; elements.sessionActions.classList.add("hidden"); elements.sessionProgress.classList.add("hidden"); }
 function refreshMetrics() { const history = getHistory(); const correct = history.filter((e) => e.correct).length; const wrong = new Set(history.filter((e) => !e.correct).map((e) => e.questionId)); elements.metricTotal.textContent = state.meta?.questions ?? 0; elements.metricExams.textContent = state.meta?.exams ?? 0; elements.metricSubjects.textContent = state.meta?.subjects ?? 0; elements.metricAccuracy.textContent = history.length ? `${percentage(correct, history.length)}%` : "0%"; elements.metricReview.textContent = wrong.size; }
+function renderNewsFilters() {
+  if (!elements.newsFilters) return;
+  const areas = [["all", "Todas"], ["radiologia", "Radiologia"], ["superior", "Nível superior"], ["ti", "ADS/TI"]];
+  elements.newsFilters.innerHTML = areas.map(([key, label]) => `<button class="news-filter-chip${state.newsArea === key ? " active" : ""}" type="button" data-news-area="${key}">${label}</button>`).join("");
+}
+function handleNewsFilter(event) {
+  const button = event.target.closest("[data-news-area]");
+  if (!button) return;
+  state.newsArea = button.dataset.newsArea;
+  renderNewsFilters();
+  renderResources(elements.newsList, getFilteredNews());
+}
+function getFilteredNews() { return state.newsArea === "all" ? state.news : state.news.filter((item) => Array.isArray(item.area) ? item.area.includes(state.newsArea) : item.area === state.newsArea); }
+
 function renderResources(target, items) { if (!items.length) { target.className = `${target.id === "news-list" ? "news-list" : "library-list"} empty-copy`; target.textContent = "Nenhum item cadastrado."; return; } target.className = target.id === "news-list" ? "news-list" : "library-list"; target.innerHTML = ""; items.forEach((item) => { const node = elements.resourceTemplate.content.firstElementChild.cloneNode(true); const status = item.status ? ` | ${item.status}` : ""; node.querySelector(".resource-meta").textContent = `${item.organization} | ${item.type} | ${item.year}${status}`; node.querySelector(".resource-title").textContent = item.title; node.querySelector(".resource-description").textContent = item.description; const link = node.querySelector(".resource-link"); link.href = item.url; link.textContent = item.type === "PDF" ? "Abrir PDF" : "Abrir fonte oficial"; target.appendChild(node); }); }
 function startTimers() { stopTimers(); state.timerHandle = window.setInterval(updateVisibleTimers, 1000); updateVisibleTimers(); }
 function stopTimers() { if (state.timerHandle) window.clearInterval(state.timerHandle); state.timerHandle = null; }
@@ -262,17 +311,20 @@ function updateVisibleTimers() { if (!state.currentSession) return; const elapse
 function getElapsed() { if (!state.currentSession) return 0; return state.currentSession.paused ? state.currentSession.elapsedBeforePause : state.currentSession.elapsedBeforePause + (Date.now() - state.currentSession.startedAt); }
 function updateProgress() { if (!state.currentSession) return; const answered = state.sessionQuestions.filter((q) => state.selectedAnswers.has(q.id)).length; const total = state.sessionQuestions.length; elements.progressLabel.textContent = `${answered} de ${total} respondidas`; elements.progressDetail.textContent = answered === total ? "Sessão pronta para correção." : `Faltam ${total - answered} questões.`; elements.progressBar.style.width = `${total ? Math.round((answered / total) * 100) : 0}%`; }
 function persistDraft() { if (!state.currentSession || !state.sessionQuestions.length) return; localStorage.setItem(DRAFT_KEY, JSON.stringify({ session: { ...state.currentSession, elapsedBeforePause: getElapsed(), startedAt: Date.now(), paused: state.currentSession.paused }, questionIds: state.sessionQuestions.map((q) => q.id), answers: Object.fromEntries(state.selectedAnswers) })); }
-async function restoreDraft() { try { const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "null"); if (!draft?.questionIds?.length) return; const payload = await fetchJson(`/api/questions?ids=${encodeURIComponent(draft.questionIds.join(","))}`); const questions = payload.questions ?? []; if (!questions.length) return; startSession(draft.session, questions, new Map(Object.entries(draft.answers ?? {}))); } catch { localStorage.removeItem(DRAFT_KEY); } }
+async function restoreDraft() { try { state.questionNotes = new Map(Object.entries(getQuestionNotes())); const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "null"); if (!draft?.questionIds?.length) return; const payload = await fetchJson(`/api/questions?ids=${encodeURIComponent(draft.questionIds.join(","))}`); const questions = payload.questions ?? []; if (!questions.length) return; startSession(draft.session, questions, new Map(Object.entries(draft.answers ?? {}))); } catch { localStorage.removeItem(DRAFT_KEY); } }
+function getQuestionNotes() { try { return JSON.parse(localStorage.getItem(NOTES_KEY) ?? "{}"); } catch { return {}; } }
+function persistQuestionNotes() { localStorage.setItem(NOTES_KEY, JSON.stringify(Object.fromEntries(state.questionNotes))); }
 function getHistory() { try { return JSON.parse(localStorage.getItem(HISTORY_KEY) ?? "[]"); } catch { return []; } }
 function persistHistory(entries) { localStorage.setItem(HISTORY_KEY, JSON.stringify([...getHistory(), ...entries])); }
 function getSavedSessions() { try { return JSON.parse(localStorage.getItem(SAVED_SESSIONS_KEY) ?? "[]"); } catch { return []; } }
 function renderSavedSessions() { const sessions = getSavedSessions(); if (!sessions.length) { elements.savedSessions.className = "saved-list empty-copy"; elements.savedSessions.textContent = "Nenhum simulado salvo ainda."; return; } elements.savedSessions.className = "saved-list"; elements.savedSessions.innerHTML = ""; sessions.forEach((session) => { const node = elements.savedSessionTemplate.content.firstElementChild.cloneNode(true); node.querySelector(".saved-session-name").textContent = session.name; node.querySelector(".saved-session-meta").textContent = `${modeLabel(session.mode)} | ${session.count} questões`; node.querySelector(".load-session-button").addEventListener("click", () => { restoreFilters(session.filters); elements.sessionName.value = session.name; elements.modeFilter.value = session.mode; elements.countFilter.value = String(Math.min(Math.max(session.count, 5), 60)); elements.countValue.textContent = `${elements.countFilter.value} questões`; generateSession(); }); elements.savedSessions.appendChild(node); }); }
 function snapshotFilters() { return { roles: getSelected(state.filterControls.roles), exams: getSelected(state.filterControls.exams), boards: getSelected(state.filterControls.boards), subjects: getSelected(state.filterControls.subjects), topics: getSelected(state.filterControls.topics), years: getSelected(state.filterControls.years) }; }
-function restoreFilters(filters) { Object.entries(filters ?? {}).forEach(([key, values]) => { if (state.filterControls[key]) { state.filterControls[key].selected = new Set(values); renderSearchableSelect(state.filterControls[key]); } }); syncTopicOptions(); }
-function resetFilters() { Object.values(state.filterControls).forEach((control) => { control.selected.clear(); control.searchTerm = ""; control.input.value = ""; if (control === state.filterControls.topics) control.allowedValues = null; renderSearchableSelect(control); }); elements.modeFilter.value = "practice"; elements.sessionName.value = ""; elements.countFilter.value = "10"; elements.countValue.textContent = "10 questões"; state.sessionQuestions = []; state.currentSession = null; state.selectedAnswers.clear(); stopTimers(); closeAllDropdowns(); localStorage.removeItem(DRAFT_KEY); elements.currentSessionName.textContent = "Nenhuma sessão iniciada"; elements.sessionModeLabel.textContent = "-"; elements.sessionTimer.textContent = "00:00"; elements.sessionTargetTime.textContent = "-"; elements.progressBar.style.width = "0%"; elements.sessionProgress.classList.add("hidden"); elements.sessionActions.classList.add("hidden"); renderEmpty("Filtros limpos. Gere um novo bloco."); elements.sessionSummary.textContent = "Nenhum bloco gerado ainda."; }
-function openAuth(mode) { elements.authMode.value = mode; elements.authTitle.textContent = mode === "register" ? "Criar conta" : "Entrar"; elements.authKicker.textContent = mode === "register" ? "Cadastro" : "Conta"; elements.submitAuth.textContent = mode === "register" ? "Criar conta" : "Entrar"; elements.nameField.classList.toggle("hidden", mode !== "register"); elements.authMessage.textContent = ""; elements.authDialog.showModal(); }
+function restoreFilters(filters) { Object.entries(filters ?? {}).forEach(([key, values]) => { if (state.filterControls[key]) { state.filterControls[key].selected = new Set(values); renderSearchableSelect(state.filterControls[key]); } }); applyFilterAvailability(); }
+function resetFilters() { Object.values(state.filterControls).forEach((control) => { control.selected.clear(); control.searchTerm = ""; control.input.value = ""; control.allowedValues = null; renderSearchableSelect(control); }); elements.modeFilter.value = "practice"; elements.sessionName.value = ""; elements.countFilter.value = "10"; elements.countValue.textContent = "10 questões"; state.sessionQuestions = []; state.currentSession = null; state.selectedAnswers.clear(); stopTimers(); closeAllDropdowns(); localStorage.removeItem(DRAFT_KEY); elements.currentSessionName.textContent = "Nenhuma sessão iniciada"; elements.sessionModeLabel.textContent = "-"; elements.sessionTimer.textContent = "00:00"; elements.sessionTargetTime.textContent = "-"; elements.progressBar.style.width = "0%"; elements.sessionProgress.classList.add("hidden"); elements.sessionActions.classList.add("hidden"); renderEmpty("Filtros limpos. Gere um novo bloco."); elements.sessionSummary.textContent = "Nenhum bloco gerado ainda."; }
+function openAuth(mode, message = "") { elements.authMode.value = mode; elements.authTitle.textContent = mode === "register" ? "Criar conta" : "Entrar"; elements.authKicker.textContent = mode === "register" ? "Cadastro" : "Conta"; elements.submitAuth.textContent = mode === "register" ? "Criar conta" : "Entrar"; elements.nameField.classList.toggle("hidden", mode !== "register"); elements.authMessage.textContent = message; elements.authMessage.className = "form-message"; elements.authDialog.showModal(); }
 async function submitAuth(event) { event.preventDefault(); const mode = elements.authMode.value; const body = { email: elements.authEmail.value.trim(), password: elements.authPassword.value }; if (mode === "register") body.name = elements.authName.value.trim(); try { const payload = await postJson(`/api/auth/${mode}`, body); state.user = payload.user; renderAuthState(); elements.authDialog.close(); } catch (error) { elements.authMessage.textContent = error.message; elements.authMessage.className = "form-message error"; } }
 async function logout() { await postJson("/api/auth/logout", {}); state.user = null; renderAuthState(); }
+function requireAuth(message) { if (state.user) return true; openAuth("login", message); return false; }
 function renderAuthState() { const user = state.user; elements.userStatus.textContent = user ? `${user.name || user.email}${user.role === "admin" ? " | Admin" : ""}` : "Visitante"; elements.openLogin.classList.toggle("hidden", !!user); elements.openRegister.classList.toggle("hidden", !!user); elements.logoutButton.classList.toggle("hidden", !user); elements.adminButton.classList.toggle("hidden", user?.role !== "admin"); }
 async function openAdmin() { elements.adminDialog.showModal(); elements.adminUsers.textContent = "Carregando usuários..."; try { const payload = await fetchJson("/api/admin/users"); elements.adminUsers.className = "admin-users"; elements.adminUsers.innerHTML = ""; payload.users.forEach((user) => { const row = document.createElement("article"); row.className = "resource-card"; row.innerHTML = `<h3>${escapeHtml(user.name || user.email)}</h3><p class="resource-description">${escapeHtml(user.email)} | ${escapeHtml(user.role)} | ${escapeHtml(user.created_at)}</p>`; elements.adminUsers.appendChild(row); }); } catch (error) { elements.adminUsers.textContent = error.message; } }
 function renderEmpty(message) { elements.questionList.className = "question-list empty-state"; elements.questionList.textContent = message; }

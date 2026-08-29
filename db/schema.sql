@@ -34,6 +34,8 @@ CREATE TABLE IF NOT EXISTS questions (
   statement TEXT NOT NULL,
   answer TEXT NOT NULL,
   commentary TEXT,
+  source_label TEXT,
+  source_url TEXT,
   FOREIGN KEY (exam_id) REFERENCES exams(id) ON DELETE CASCADE
 );
 

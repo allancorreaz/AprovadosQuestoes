@@ -27,7 +27,7 @@ async function handleApi(request, env, url) {
   if (url.pathname === "/api/health") return json({ ok: true, service: "aprovados-questoes-api" });
   if (url.pathname === "/api/meta") return getMeta(env);
   if (url.pathname === "/api/filters") return getFilters(env);
-  if (url.pathname === "/api/questions") return getQuestions(env, url);
+  if (url.pathname === "/api/questions") return getQuestions(request, env, url);
   if (url.pathname === "/api/auth/me") return json({ user: await currentUser(request, env) });
   if (url.pathname === "/api/auth/register" && request.method === "POST") return register(request, env);
   if (url.pathname === "/api/auth/login" && request.method === "POST") return login(request, env);
@@ -47,29 +47,63 @@ async function getMeta(env) {
 }
 
 async function getFilters(env) {
-  const [roles, exams, boards, subjects, topics, years, pairs] = await Promise.all([
+  const [roles, exams, boards, subjects, topics, years, pairs, availability] = await Promise.all([
     env.DB.prepare("SELECT name FROM roles ORDER BY name").all(),
     env.DB.prepare("SELECT title FROM exams ORDER BY year DESC, title").all(),
     env.DB.prepare("SELECT DISTINCT board FROM questions ORDER BY board").all(),
     env.DB.prepare("SELECT DISTINCT subject FROM questions ORDER BY subject").all(),
     env.DB.prepare("SELECT DISTINCT topic FROM questions ORDER BY topic").all(),
     env.DB.prepare("SELECT DISTINCT year FROM questions ORDER BY year DESC").all(),
-    env.DB.prepare("SELECT DISTINCT subject, topic FROM questions ORDER BY subject, topic").all()
+    env.DB.prepare("SELECT DISTINCT subject, topic FROM questions ORDER BY subject, topic").all(),
+    env.DB.prepare(`SELECT DISTINCT r.name AS role, e.title AS exam, q.board, q.subject, q.topic, q.year
+      FROM questions q
+      JOIN exams e ON e.id = q.exam_id
+      JOIN question_roles qr ON qr.question_id = q.id
+      JOIN roles r ON r.id = qr.role_id
+      ORDER BY r.name, e.title, q.board, q.subject, q.topic, q.year`).all()
   ]);
   const subjectTopicMap = {};
-  for (const row of pairs.results ?? []) {
-    subjectTopicMap[row.subject] ??= [];
-    subjectTopicMap[row.subject].push(row.topic);
-  }
-  return json({ roles: roles.results.map((r) => r.name), exams: exams.results.map((r) => r.title), boards: boards.results.map((r) => r.board), subjects: subjects.results.map((r) => r.subject), topics: topics.results.map((r) => r.topic), years: years.results.map((r) => String(r.year)), subjectTopicMap });
+  for (const row of pairs.results ?? []) addUnique(subjectTopicMap, row.subject, row.topic);
+  const maps = buildFilterMaps(availability.results ?? []);
+  return json({
+    roles: roles.results.map((r) => r.name),
+    exams: exams.results.map((r) => r.title),
+    boards: boards.results.map((r) => r.board),
+    subjects: subjects.results.map((r) => r.subject),
+    topics: topics.results.map((r) => r.topic),
+    years: years.results.map((r) => String(r.year)),
+    subjectTopicMap,
+    maps
+  });
 }
 
-async function getQuestions(env, url) {
+async function getQuestions(request, env, url) {
+  const user = await currentUser(request, env);
+  if (!user) return json({ error: "Entre ou crie uma conta para gerar simulados e resolver questões." }, { status: 401 });
   const ids = splitParam(url, "ids");
   const limit = Math.min(Number(url.searchParams.get("limit") ?? "10"), 120);
   const filters = { roles: splitParam(url, "roles"), exams: splitParam(url, "exams"), boards: splitParam(url, "boards"), subjects: splitParam(url, "subjects"), topics: splitParam(url, "topics"), years: splitParam(url, "years") };
   const payload = ids.length ? await getQuestionsByIds(env, ids) : await getQuestionsByFilters(env, filters, limit);
   return json({ questions: payload });
+}
+
+function buildFilterMaps(rows) {
+  const maps = { role: {}, exam: {}, board: {}, subject: {}, topic: {}, year: {} };
+  for (const row of rows) {
+    const record = { role: row.role, exam: row.exam, board: row.board, subject: row.subject, topic: row.topic, year: String(row.year) };
+    for (const [key, value] of Object.entries(record)) {
+      if (!value) continue;
+      for (const [targetKey, targetValue] of Object.entries(record)) {
+        if (key === targetKey || !targetValue) continue;
+        addUnique(maps[key], value, targetValue);
+      }
+    }
+  }
+  return maps;
+}
+function addUnique(map, key, value) {
+  map[key] ??= [];
+  if (!map[key].includes(value)) map[key].push(value);
 }
 
 function splitParam(url, key) { return (url.searchParams.get(key) ?? "").split(",").map((v) => v.trim()).filter(Boolean); }
@@ -101,7 +135,7 @@ async function hydrateQuestions(env, questions) {
   ]);
   const optionsMap = groupRows(optionsResult.results ?? [], "question_id", (row) => ({ id: row.option_id, text: row.text }));
   const rolesMap = groupRows(rolesResult.results ?? [], "question_id", (row) => row.name);
-  return questions.map((q) => ({ id: q.id, examId: q.exam_id, examTitle: q.exam_title, board: q.board, organization: q.organization, year: q.year, targetRoles: rolesMap.get(q.id) ?? [], subject: q.subject, topic: q.topic, subtopic: q.subtopic, difficulty: q.difficulty, statement: q.statement, options: optionsMap.get(q.id) ?? [], answer: q.answer, commentary: q.commentary }));
+  return questions.map((q) => ({ id: q.id, examId: q.exam_id, examTitle: q.exam_title, board: q.board, organization: q.organization, year: q.year, targetRoles: rolesMap.get(q.id) ?? [], subject: q.subject, topic: q.topic, subtopic: q.subtopic, difficulty: q.difficulty, statement: q.statement, options: optionsMap.get(q.id) ?? [], answer: q.answer, commentary: q.commentary, sourceLabel: q.source_label, sourceUrl: q.source_url }));
 }
 function groupRows(rows, key, mapFn) { const map = new Map(); for (const row of rows) { if (!map.has(row[key])) map.set(row[key], []); map.get(row[key]).push(mapFn(row)); } return map; }
 

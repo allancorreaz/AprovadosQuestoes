@@ -121,6 +121,10 @@ h3 { margin-bottom: 6px; font-size: 1rem; line-height: 1.25; overflow-wrap: anyw
 .option.incorrect { border-color: rgba(180,35,24,.32); background: rgba(180,35,24,.08); }
 .question-timer { padding: 5px 8px; border-radius: 999px; background: var(--accent-soft); color: #7a400b; font-weight: 900; }
 .question-commentary { margin-top: 10px; padding: 12px; border-radius: var(--radius-sm); background: var(--surface-2); line-height: 1.5; }
+.question-source { align-self: center; color: var(--primary); font-weight: 800; font-size: .9rem; }
+.question-note { display: grid; gap: 6px; margin-top: 12px; color: var(--muted); font-size: .9rem; font-weight: 800; }
+.question-note-input { width: 100%; min-height: 78px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fffdf9; color: var(--ink); font: inherit; line-height: 1.45; resize: vertical; }
+.question-note-input:focus { outline: 3px solid rgba(201,107,31,.18); border-color: var(--accent); }
 .resource-card { display: grid; gap: 8px; background: linear-gradient(180deg, #fff, #fbfdfd); }
 .resource-meta { color: var(--muted); }
 .resource-description { margin: 0; color: var(--muted); line-height: 1.5; }
@@ -176,3 +180,16 @@ h3 { margin-bottom: 6px; font-size: 1rem; line-height: 1.25; overflow-wrap: anyw
   .dashboard-strip { grid-template-columns: 1fr; }
   .nav-pill { padding-inline: 12px; }
 }
+
+.select-dropdown-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.select-close-button { width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2); color: var(--ink); font-size: 1.2rem; line-height: 1; }
+.news-filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
+.news-filter-chip { min-height: 40px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,.78); color: var(--muted); font-weight: 850; }
+.news-filter-chip.active, .news-filter-chip:hover { border-color: transparent; background: var(--primary-2); color: #fff; }
+.auth-required-note { padding: 12px; border: 1px solid rgba(201,107,31,.28); border-radius: var(--radius-sm); background: var(--accent-soft); color: #7a400b; line-height: 1.45; }
+@media (max-width: 820px) {
+  .select-dropdown-head { position: sticky; top: 0; padding-bottom: 8px; background: #fff; z-index: 1; }
+  .news-filter-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .news-filter-chip { width: 100%; }
+}
+@media (max-width: 420px) { .news-filter-bar { grid-template-columns: 1fr; } }

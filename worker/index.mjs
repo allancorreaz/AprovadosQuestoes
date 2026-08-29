@@ -1,6 +1,7 @@
 const encoder = new TextEncoder();
 const SESSION_COOKIE = "aq_session";
 const SESSION_DAYS = 14;
+const CURATED_EXAM_SQL = "'pf-superior', 'abin-superior', 'marinha-escola-naval', 'marinha-oficiais', 'exercito-oficiais', 'fab-oficiais'";
 
 const json = (data, init = {}) => new Response(JSON.stringify(data, null, 2), {
   headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...(init.headers ?? {}) },
@@ -38,28 +39,29 @@ async function handleApi(request, env, url) {
 
 async function getMeta(env) {
   const [exams, questions, subjects, topics] = await Promise.all([
-    env.DB.prepare("SELECT COUNT(*) AS total FROM exams").first(),
-    env.DB.prepare("SELECT COUNT(*) AS total FROM questions").first(),
-    env.DB.prepare("SELECT COUNT(DISTINCT subject) AS total FROM questions").first(),
-    env.DB.prepare("SELECT COUNT(DISTINCT topic) AS total FROM questions").first()
+    env.DB.prepare(`SELECT COUNT(*) AS total FROM exams WHERE id IN (${CURATED_EXAM_SQL})`).first(),
+    env.DB.prepare(`SELECT COUNT(*) AS total FROM questions WHERE exam_id IN (${CURATED_EXAM_SQL})`).first(),
+    env.DB.prepare(`SELECT COUNT(DISTINCT subject) AS total FROM questions WHERE exam_id IN (${CURATED_EXAM_SQL})`).first(),
+    env.DB.prepare(`SELECT COUNT(DISTINCT topic) AS total FROM questions WHERE exam_id IN (${CURATED_EXAM_SQL})`).first()
   ]);
   return json({ exams: Number(exams?.total ?? 0), questions: Number(questions?.total ?? 0), subjects: Number(subjects?.total ?? 0), topics: Number(topics?.total ?? 0) });
 }
 
 async function getFilters(env) {
   const [roles, exams, boards, subjects, topics, years, pairs, availability] = await Promise.all([
-    env.DB.prepare("SELECT name FROM roles ORDER BY name").all(),
-    env.DB.prepare("SELECT title FROM exams ORDER BY year DESC, title").all(),
-    env.DB.prepare("SELECT DISTINCT board FROM questions ORDER BY board").all(),
-    env.DB.prepare("SELECT DISTINCT subject FROM questions ORDER BY subject").all(),
-    env.DB.prepare("SELECT DISTINCT topic FROM questions ORDER BY topic").all(),
-    env.DB.prepare("SELECT DISTINCT year FROM questions ORDER BY year DESC").all(),
-    env.DB.prepare("SELECT DISTINCT subject, topic FROM questions ORDER BY subject, topic").all(),
+    env.DB.prepare(`SELECT DISTINCT r.name FROM roles r JOIN question_roles qr ON qr.role_id = r.id JOIN questions q ON q.id = qr.question_id WHERE q.exam_id IN (${CURATED_EXAM_SQL}) ORDER BY r.name`).all(),
+    env.DB.prepare(`SELECT title FROM exams WHERE id IN (${CURATED_EXAM_SQL}) ORDER BY year DESC, title`).all(),
+    env.DB.prepare(`SELECT DISTINCT board FROM questions WHERE exam_id IN (${CURATED_EXAM_SQL}) ORDER BY board`).all(),
+    env.DB.prepare(`SELECT DISTINCT subject FROM questions WHERE exam_id IN (${CURATED_EXAM_SQL}) ORDER BY subject`).all(),
+    env.DB.prepare(`SELECT DISTINCT topic FROM questions WHERE exam_id IN (${CURATED_EXAM_SQL}) ORDER BY topic`).all(),
+    env.DB.prepare(`SELECT DISTINCT year FROM questions WHERE exam_id IN (${CURATED_EXAM_SQL}) ORDER BY year DESC`).all(),
+    env.DB.prepare(`SELECT DISTINCT subject, topic FROM questions WHERE exam_id IN (${CURATED_EXAM_SQL}) ORDER BY subject, topic`).all(),
     env.DB.prepare(`SELECT DISTINCT r.name AS role, e.title AS exam, q.board, q.subject, q.topic, q.year
       FROM questions q
       JOIN exams e ON e.id = q.exam_id
       JOIN question_roles qr ON qr.question_id = q.id
       JOIN roles r ON r.id = qr.role_id
+      WHERE q.exam_id IN (${CURATED_EXAM_SQL})
       ORDER BY r.name, e.title, q.board, q.subject, q.topic, q.year`).all()
   ]);
   const subjectTopicMap = {};
@@ -109,7 +111,7 @@ function addUnique(map, key, value) {
 function splitParam(url, key) { return (url.searchParams.get(key) ?? "").split(",").map((v) => v.trim()).filter(Boolean); }
 
 async function getQuestionsByFilters(env, filters, limit) {
-  const where = [];
+  const where = [`q.exam_id IN (${CURATED_EXAM_SQL})`];
   const binds = [];
   addExistsFilter(where, binds, filters.roles, "EXISTS (SELECT 1 FROM question_roles qr JOIN roles r ON r.id = qr.role_id WHERE qr.question_id = q.id AND r.name IN (__))");
   addInFilter(where, binds, filters.exams, "e.title");
@@ -123,7 +125,7 @@ async function getQuestionsByFilters(env, filters, limit) {
 }
 function addInFilter(where, binds, values, field) { if (!values.length) return; where.push(`${field} IN (${values.map(() => "?").join(", ")})`); binds.push(...values); }
 function addExistsFilter(where, binds, values, template) { if (!values.length) return; where.push(template.replace("__", values.map(() => "?").join(", "))); binds.push(...values); }
-async function getQuestionsByIds(env, ids) { const sql = `SELECT q.*, e.title AS exam_title FROM questions q JOIN exams e ON e.id = q.exam_id WHERE q.id IN (${ids.map(() => "?").join(", ")})`; const result = await env.DB.prepare(sql).bind(...ids).all(); return hydrateQuestions(env, result.results ?? []); }
+async function getQuestionsByIds(env, ids) { const sql = `SELECT q.*, e.title AS exam_title FROM questions q JOIN exams e ON e.id = q.exam_id WHERE q.id IN (${ids.map(() => "?").join(", ")}) AND q.exam_id IN (${CURATED_EXAM_SQL})`; const result = await env.DB.prepare(sql).bind(...ids).all(); return hydrateQuestions(env, result.results ?? []); }
 
 async function hydrateQuestions(env, questions) {
   if (!questions.length) return [];

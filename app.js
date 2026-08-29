@@ -27,7 +27,7 @@ const elements = {
   menuToggle: $("#menu-toggle"), mobileScrim: $("#mobile-scrim"), mobilePlannerToggle: $("#mobile-planner-toggle"), sectionNav: $("#section-nav"), heroStart: $("#hero-start"), newsFilters: $("#news-filters"),
   roleFilter: $("#role-filter"), examFilter: $("#exam-filter"), boardFilter: $("#board-filter"), subjectFilter: $("#subject-filter"), topicFilter: $("#topic-filter"), yearFilter: $("#year-filter"),
   modeFilter: $("#mode-filter"), countFilter: $("#count-filter"), countValue: $("#count-value"), sessionName: $("#session-name"), questionList: $("#question-list"), sessionSummary: $("#session-summary"),
-  sessionActions: $("#session-actions"), sessionProgress: $("#session-progress"), progressLabel: $("#progress-label"), progressDetail: $("#progress-detail"), progressBar: $("#progress-bar"),
+  sessionActions: $("#session-actions"), questionNav: $("#question-nav"), sessionProgress: $("#session-progress"), progressLabel: $("#progress-label"), progressDetail: $("#progress-detail"), progressBar: $("#progress-bar"),
   metricTotal: $("#metric-total"), metricExams: $("#metric-exams"), metricSubjects: $("#metric-subjects"), metricAccuracy: $("#metric-accuracy"), metricReview: $("#metric-review"),
   generateSession: $("#generate-session"), resetFilters: $("#reset-filters"), checkSession: $("#check-session"), newSession: $("#new-session"), showAnswers: $("#show-answers"), pauseSession: $("#pause-session"), exitFocus: $("#exit-focus"),
   template: $("#question-template"), sessionTimer: $("#session-timer"), sessionTargetTime: $("#session-target-time"), sessionModeLabel: $("#session-mode-label"), currentSessionName: $("#current-session-name"),
@@ -291,6 +291,25 @@ function renderSession() {
   updateProgress();
 }
 
+function renderQuestionNav() {
+  if (!state.sessionQuestions.length) { elements.questionNav.classList.add("hidden"); return; }
+  elements.questionNav.classList.remove("hidden");
+  elements.questionNav.innerHTML = "";
+  state.sessionQuestions.forEach((question, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "question-nav-button";
+    button.dataset.questionId = question.id;
+    button.textContent = String(index + 1);
+    button.setAttribute("aria-label", `Ir para a questão ${index + 1}`);
+    button.setAttribute("aria-current", String(question.id === state.activeQuestionId));
+    button.addEventListener("click", () => {
+      setActiveQuestion(question.id);
+      document.querySelector(`[data-question-id="${question.id}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    elements.questionNav.appendChild(button);
+  });
+}
 function togglePause() {
   if (!state.currentSession) return;
   if (state.currentSession.paused) {
@@ -324,6 +343,11 @@ function toggleAnswers() {
 function setActiveQuestion(questionId) {
   state.activeQuestionId = questionId;
   document.querySelectorAll(".question-card").forEach((card) => card.classList.toggle("active-question", card.dataset.questionId === questionId));
+  document.querySelectorAll(".question-nav-button").forEach((button) => {
+    const active = button.dataset.questionId === questionId;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-current", String(active));
+  });
   elements.showAnswers.textContent = state.revealedQuestionIds.has(questionId) ? "Ocultar gabarito da questão" : "Mostrar gabarito da questão";
 }
 function enterFocusMode({ replace = false } = {}) {
@@ -340,7 +364,7 @@ function exitFocusMode() {
 function syncFocusMode() {
   document.body.classList.toggle("focus-mode", location.hash === "#simulado" && !!state.currentSession);
 }
-function showNoQuestions(message, summary) { renderEmpty(message); elements.sessionSummary.textContent = summary; elements.sessionActions.classList.add("hidden"); elements.sessionProgress.classList.add("hidden"); }
+function showNoQuestions(message, summary) { renderEmpty(message); elements.sessionSummary.textContent = summary; elements.sessionActions.classList.add("hidden"); elements.sessionProgress.classList.add("hidden"); elements.questionNav.classList.add("hidden"); }
 function refreshMetrics() { const history = getHistory(); const correct = history.filter((e) => e.correct).length; const wrong = new Set(history.filter((e) => !e.correct).map((e) => e.questionId)); elements.metricTotal.textContent = state.meta?.questions ?? 0; elements.metricExams.textContent = state.meta?.exams ?? 0; elements.metricSubjects.textContent = state.meta?.subjects ?? 0; elements.metricAccuracy.textContent = history.length ? `${percentage(correct, history.length)}%` : "0%"; elements.metricReview.textContent = wrong.size; }
 function renderNewsFilters() {
   if (!elements.newsFilters) return;
@@ -372,7 +396,7 @@ function getSavedSessions() { try { return JSON.parse(localStorage.getItem(SAVED
 function renderSavedSessions() { const sessions = getSavedSessions(); if (!sessions.length) { elements.savedSessions.className = "saved-list empty-copy"; elements.savedSessions.textContent = "Nenhum simulado salvo ainda."; return; } elements.savedSessions.className = "saved-list"; elements.savedSessions.innerHTML = ""; sessions.forEach((session) => { const node = elements.savedSessionTemplate.content.firstElementChild.cloneNode(true); node.querySelector(".saved-session-name").textContent = session.name; node.querySelector(".saved-session-meta").textContent = `${modeLabel(session.mode)} | ${session.count} questões`; node.querySelector(".load-session-button").addEventListener("click", () => { restoreFilters(session.filters); elements.sessionName.value = session.name; elements.modeFilter.value = session.mode; elements.countFilter.value = String(Math.min(Math.max(session.count, 5), 60)); elements.countValue.textContent = `${elements.countFilter.value} questões`; generateSession(); }); elements.savedSessions.appendChild(node); }); }
 function snapshotFilters() { return { roles: getSelected(state.filterControls.roles), exams: getSelected(state.filterControls.exams), boards: getSelected(state.filterControls.boards), subjects: getSelected(state.filterControls.subjects), topics: getSelected(state.filterControls.topics), years: getSelected(state.filterControls.years) }; }
 function restoreFilters(filters) { Object.entries(filters ?? {}).forEach(([key, values]) => { if (state.filterControls[key]) { state.filterControls[key].selected = new Set(values); renderSearchableSelect(state.filterControls[key]); } }); applyFilterAvailability(); }
-function resetFilters() { Object.values(state.filterControls).forEach((control) => { control.selected.clear(); control.searchTerm = ""; control.input.value = ""; control.allowedValues = null; renderSearchableSelect(control); }); elements.modeFilter.value = "practice"; elements.sessionName.value = ""; elements.countFilter.value = "10"; elements.countValue.textContent = "10 questões"; state.sessionQuestions = []; state.currentSession = null; state.selectedAnswers.clear(); stopTimers(); closeAllDropdowns(); localStorage.removeItem(DRAFT_KEY); elements.currentSessionName.textContent = "Nenhuma sessão iniciada"; elements.sessionModeLabel.textContent = "-"; elements.sessionTimer.textContent = "00:00"; elements.sessionTargetTime.textContent = "-"; elements.progressBar.style.width = "0%"; elements.sessionProgress.classList.add("hidden"); elements.sessionActions.classList.add("hidden"); renderEmpty("Filtros limpos. Gere um novo bloco."); elements.sessionSummary.textContent = "Nenhum bloco gerado ainda."; }
+function resetFilters() { Object.values(state.filterControls).forEach((control) => { control.selected.clear(); control.searchTerm = ""; control.input.value = ""; control.allowedValues = null; renderSearchableSelect(control); }); elements.modeFilter.value = "practice"; elements.sessionName.value = ""; elements.countFilter.value = "10"; elements.countValue.textContent = "10 questões"; state.sessionQuestions = []; state.currentSession = null; state.selectedAnswers.clear(); stopTimers(); closeAllDropdowns(); localStorage.removeItem(DRAFT_KEY); elements.currentSessionName.textContent = "Nenhuma sessão iniciada"; elements.sessionModeLabel.textContent = "-"; elements.sessionTimer.textContent = "00:00"; elements.sessionTargetTime.textContent = "-"; elements.progressBar.style.width = "0%"; elements.sessionProgress.classList.add("hidden"); elements.sessionActions.classList.add("hidden"); elements.questionNav.classList.add("hidden"); renderEmpty("Filtros limpos. Gere um novo bloco."); elements.sessionSummary.textContent = "Nenhum bloco gerado ainda."; }
 function openAuth(mode, message = "") { elements.authMode.value = mode; elements.authTitle.textContent = mode === "register" ? "Criar conta" : "Entrar"; elements.authKicker.textContent = mode === "register" ? "Cadastro" : "Conta"; elements.submitAuth.textContent = mode === "register" ? "Criar conta" : "Entrar"; elements.nameField.classList.toggle("hidden", mode !== "register"); elements.authMessage.textContent = message; elements.authMessage.className = "form-message"; elements.authDialog.showModal(); }
 async function submitAuth(event) { event.preventDefault(); const mode = elements.authMode.value; const body = { email: elements.authEmail.value.trim(), password: elements.authPassword.value }; if (mode === "register") body.name = elements.authName.value.trim(); try { const payload = await postJson(`/api/auth/${mode}`, body); state.user = payload.user; renderAuthState(); elements.authDialog.close(); } catch (error) { elements.authMessage.textContent = error.message; elements.authMessage.className = "form-message error"; } }
 async function logout() { await postJson("/api/auth/logout", {}); state.user = null; renderAuthState(); }

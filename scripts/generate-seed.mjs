@@ -2,130 +2,154 @@ import fs from "node:fs";
 import path from "node:path";
 
 const out = path.join(process.cwd(), "data", "questions.seed.json");
-
 const roles = {
-  pf: "Agente da PF",
-  abin8: "ABIN Oficial Tecnico Area 8",
-  abin9: "ABIN Oficial Tecnico Area 9",
-  agente: "Agente de Inteligencia",
-  escolaNaval: "Escola Naval",
-  oficiaisMarinha: "Oficiais da Marinha",
-  oficiaisExercito: "Oficiais do Exercito",
-  oficiaisAeronautica: "Oficiais da Aeronautica"
+  pf: "Agente da Polícia Federal",
+  abin: "Oficial de Inteligência da ABIN",
+  naval: "Escola Naval",
+  marinha: "Oficiais da Marinha",
+  exercito: "Oficiais do Exército",
+  fab: "Oficiais da Aeronáutica"
+};
+
+const sources = {
+  constitution: { label: "Constituição Federal - Planalto", url: "https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm" },
+  administrative: { label: "Lei nº 9.784/1999 - Planalto", url: "https://www.planalto.gov.br/ccivil_03/leis/l9784.htm" },
+  penal: { label: "Código Penal - Planalto", url: "https://www.planalto.gov.br/ccivil_03/decreto-lei/del2848compilado.htm" },
+  procedure: { label: "Código de Processo Penal - Planalto", url: "https://www.planalto.gov.br/ccivil_03/decreto-lei/del3689.htm" },
+  intelligence: { label: "Lei nº 9.883/1999 - Planalto", url: "https://www.planalto.gov.br/ccivil_03/leis/l9883.htm" },
+  military: { label: "Estatuto dos Militares - Planalto", url: "https://www.planalto.gov.br/ccivil_03/leis/l6880.htm" },
+  navy: { label: "Marinha do Brasil - programação de concursos", url: "https://www.marinha.mil.br/sspm/programa-o-dos-concursos" },
+  abin: { label: "Cebraspe ABIN 2018 - provas e gabaritos", url: "https://cdn.cebraspe.org.br/concursos/ABIN_17/" }
 };
 
 const exams = [
-  { id: "pf-agente-base", title: "PF - Agente - Base Tematica", board: "Cebraspe", organization: "Policia Federal", year: 2026, targetRoles: [roles.pf] },
-  { id: "abin-area8-base", title: "ABIN - Oficial Tecnico Area 8 - Base Tematica", board: "Cebraspe", organization: "ABIN", year: 2026, targetRoles: [roles.abin8] },
-  { id: "abin-area9-base", title: "ABIN - Oficial Tecnico Area 9 - Base Tematica", board: "Cebraspe", organization: "ABIN", year: 2026, targetRoles: [roles.abin9] },
-  { id: "abin-agente-base", title: "ABIN - Agente de Inteligencia - Base Tematica", board: "Cebraspe", organization: "ABIN", year: 2026, targetRoles: [roles.agente] },
-  { id: "cebraspe-geral-base", title: "Cebraspe - Concursos Correlatos - Base Tematica", board: "Cebraspe", organization: "Diversos", year: 2026, targetRoles: [roles.pf, roles.abin8, roles.abin9, roles.agente] },
-  { id: "multi-bancas-base", title: "Multibancas - Base Tematica", board: "Multiplas", organization: "Diversos", year: 2026, targetRoles: [roles.pf, roles.abin8, roles.abin9, roles.agente] },
-  { id: "marinha-escola-naval-2026", title: "Marinha - Escola Naval - Base Tematica", board: "Marinha do Brasil", organization: "Forcas Armadas", year: 2026, targetRoles: [roles.escolaNaval] },
-  { id: "marinha-oficiais-2026", title: "Marinha - Quadros de Oficiais - Base Tematica", board: "Marinha do Brasil", organization: "Forcas Armadas", year: 2026, targetRoles: [roles.oficiaisMarinha] },
-  { id: "exercito-oficiais-2026", title: "Exercito - Oficiais - Base Tematica", board: "Exercito Brasileiro", organization: "Forcas Armadas", year: 2026, targetRoles: [roles.oficiaisExercito] },
-  { id: "aeronautica-oficiais-2026", title: "Aeronautica - Oficiais - Base Tematica", board: "Forca Aerea Brasileira", organization: "Forcas Armadas", year: 2026, targetRoles: [roles.oficiaisAeronautica] },
+  { id: "pf-superior", title: "Polícia Federal - Base de nível superior", board: "Cebraspe", organization: "Polícia Federal", year: 2026, targetRoles: [roles.pf] },
+  { id: "abin-superior", title: "ABIN - Base de nível superior", board: "Cebraspe", organization: "ABIN", year: 2026, targetRoles: [roles.abin] },
+  { id: "marinha-escola-naval", title: "Marinha - Escola Naval", board: "Marinha do Brasil", organization: "Forças Armadas", year: 2026, targetRoles: [roles.naval] },
+  { id: "marinha-oficiais", title: "Marinha - Quadros de Oficiais", board: "Marinha do Brasil", organization: "Forças Armadas", year: 2026, targetRoles: [roles.marinha] },
+  { id: "exercito-oficiais", title: "Exército - Oficiais", board: "Exército Brasileiro", organization: "Forças Armadas", year: 2026, targetRoles: [roles.exercito] },
+  { id: "fab-oficiais", title: "Aeronáutica - Oficiais", board: "Força Aérea Brasileira", organization: "Forças Armadas", year: 2026, targetRoles: [roles.fab] }
 ];
 
-const genericModels = [
-  ["A afirmação está em conformidade com a regra aplicável ao conteúdo estudado.", "A", "O item respeita o conceito central cobrado neste assunto."],
-  ["A afirmação apresenta uma generalização indevida ou troca conceitos distintos.", "B", "A conclusão apresentada não decorre da regra aplicável ao tema."],
-  ["A afirmação descreve corretamente uma consequência prática do conteúdo estudado.", "A", "A justificativa decorre da definição e da aplicação do conceito."],
-  ["A afirmação trata uma exceção como se fosse a regra geral.", "B", "A exceção não pode substituir a regra aplicável ao caso."],
-  ["A afirmação está coerente com a interpretação técnica predominante do assunto.", "A", "O enunciado segue o entendimento normalmente exigido em provas."],
-  ["A afirmação reúne elementos incompatíveis entre si e, por isso, está incorreta.", "B", "Os conceitos foram associados de forma indevida."]
+const specs = [
+  ["Direito Constitucional", "Direitos e garantias fundamentais", "Aplicação imediata e proteção de direitos", "alta", "pf-superior", [roles.pf], "Polícia Federal", sources.constitution, [
+    ["As normas definidoras dos direitos e garantias fundamentais têm aplicação imediata, conforme a Constituição Federal.", "A", "A Constituição prevê a aplicação imediata dessas normas no art. 5º, § 1º."],
+    ["O direito de reunião em locais abertos ao público depende de autorização prévia da autoridade competente.", "B", "A Constituição exige prévio aviso à autoridade competente, e não autorização."],
+    ["É assegurado a todos o acesso à informação, resguardado o sigilo da fonte quando necessário ao exercício profissional.", "A", "A regra consta do art. 5º, XIV, da Constituição Federal."]
+  ]],
+  ["Direito Constitucional", "Administração pública", "Princípios constitucionais e concurso público", "alta", "pf-superior", [roles.pf], "Polícia Federal", sources.constitution, [
+    ["A administração pública direta e indireta deve obedecer aos princípios de legalidade, impessoalidade, moralidade, publicidade e eficiência.", "A", "São os princípios expressos no caput do art. 37 da Constituição."],
+    ["A investidura em cargo ou emprego público dispensa aprovação prévia em concurso quando o candidato possui experiência profissional comprovada.", "B", "A regra constitucional exige aprovação prévia em concurso, ressalvadas as nomeações para cargo em comissão."],
+    ["O prazo de validade do concurso público será de até dois anos, prorrogável uma vez por igual período.", "A", "A previsão está no art. 37, III, da Constituição."]
+  ]],
+  ["Direito Administrativo", "Atos administrativos", "Anulação, revogação e convalidação", "alta", "abin-superior", [roles.abin], "ABIN", sources.administrative, [
+    ["A administração deve anular seus próprios atos quando eivados de vício de legalidade.", "A", "A Lei nº 9.784/1999 determina a anulação de atos ilegais."],
+    ["A revogação de ato administrativo decorre de ilegalidade e produz efeitos retroativos obrigatoriamente.", "B", "A revogação decorre de conveniência e oportunidade; ilegalidade leva à anulação."],
+    ["Atos com defeitos sanáveis podem ser convalidados pela própria administração, desde que não haja lesão ao interesse público nem prejuízo a terceiros.", "A", "A convalidação está disciplinada no art. 55 da Lei nº 9.784/1999."]
+  ]],
+  ["Direito Penal", "Aplicação da lei penal", "Tempo do crime e lei penal no tempo", "alta", "pf-superior", [roles.pf], "Polícia Federal", sources.penal, [
+    ["Considera-se praticado o crime no momento da ação ou omissão, ainda que outro seja o momento do resultado.", "A", "O Código Penal adota a teoria da atividade para o tempo do crime."],
+    ["A lei penal mais grave retroage para alcançar fatos anteriores à sua vigência quando houver interesse público.", "B", "A lei penal não retroage, salvo para beneficiar o réu."],
+    ["Ninguém pode ser punido por fato que lei posterior deixa de considerar crime.", "A", "A abolitio criminis extingue a punibilidade dos fatos anteriores."]
+  ]],
+  ["Direito Processual Penal", "Inquérito policial", "Características e finalidade", "média", "pf-superior", [roles.pf], "Polícia Federal", sources.procedure, [
+    ["O inquérito policial é procedimento administrativo destinado à apuração da infração penal e de sua autoria.", "A", "Sua finalidade é fornecer elementos informativos para a persecução penal."],
+    ["O inquérito policial é indispensável para o oferecimento de toda denúncia pelo Ministério Público.", "B", "A denúncia pode ser oferecida quando houver outros elementos informativos suficientes."],
+    ["Nos crimes de ação pública, o inquérito policial pode ser iniciado de ofício pela autoridade policial, observadas as hipóteses legais.", "A", "O Código de Processo Penal prevê a instauração de ofício em crimes de ação pública incondicionada."]
+  ]],
+  ["Raciocínio Lógico", "Proposições e equivalências", "Condicional e contrapositiva", "média", "abin-superior", [roles.abin], "ABIN", sources.abin, [
+    ["A contrapositiva de 'se P, então Q' é 'se não Q, então não P'.", "A", "Uma condicional é logicamente equivalente à sua contrapositiva."],
+    ["A negação de 'P e Q' é 'não P e não Q'.", "B", "Pelas leis de De Morgan, a negação é 'não P ou não Q'."],
+    ["A proposição 'P ou Q' é falsa somente quando P e Q são ambas falsas.", "A", "Trata-se do conectivo ou inclusivo usual em lógica proposicional."]
+  ]],
+  ["Banco de Dados", "SQL", "Consultas, filtros e agregações", "média", "abin-superior", [roles.abin], "ABIN", sources.abin, [
+    ["A cláusula WHERE filtra linhas antes da formação dos grupos em uma consulta SQL.", "A", "WHERE restringe as linhas; HAVING é usado para condições sobre grupos."],
+    ["A função COUNT(coluna) contabiliza valores nulos presentes na coluna.", "B", "COUNT(coluna) ignora valores nulos; COUNT(*) conta as linhas."],
+    ["Uma junção INNER JOIN retorna apenas linhas que atendem à condição de correspondência entre as tabelas.", "A", "Linhas sem correspondência não aparecem em uma INNER JOIN."]
+  ]],
+  ["Banco de Dados", "Modelagem de dados", "Chaves e normalização", "média", "abin-superior", [roles.abin], "ABIN", sources.abin, [
+    ["Uma chave primária identifica de forma única cada registro de uma tabela.", "A", "A unicidade é uma propriedade central da chave primária."],
+    ["Uma chave estrangeira impede qualquer relacionamento entre tabelas distintas.", "B", "Ela representa e ajuda a preservar relacionamentos entre tabelas."],
+    ["A normalização busca reduzir redundâncias e anomalias de inserção, atualização e exclusão.", "A", "Esse é um dos objetivos do processo de normalização."]
+  ]],
+  ["Engenharia de Software", "Requisitos", "Requisitos funcionais e não funcionais", "média", "abin-superior", [roles.abin], "ABIN", sources.abin, [
+    ["Um requisito funcional descreve um serviço ou comportamento que o sistema deve fornecer.", "A", "Requisitos funcionais descrevem capacidades do sistema."],
+    ["Desempenho, disponibilidade e segurança são exemplos de requisitos estritamente funcionais.", "B", "Esses atributos são normalmente classificados como requisitos não funcionais."],
+    ["Critérios de aceitação ajudam a tornar verificável a implementação de uma história de usuário.", "A", "Eles estabelecem condições objetivas para aceitar a entrega."]
+  ]],
+  ["Engenharia de Software", "Testes de software", "Testes unitários, integração e regressão", "média", "abin-superior", [roles.abin], "ABIN", sources.abin, [
+    ["Testes unitários verificam unidades isoladas de código, como funções ou classes.", "A", "O objetivo é validar o menor componente testável de forma isolada."],
+    ["Testes de regressão são executados apenas antes da primeira entrega do sistema.", "B", "Eles verificam se mudanças introduziram falhas em funcionalidades existentes."],
+    ["Testes de integração avaliam a comunicação entre componentes ou serviços do sistema.", "A", "Eles identificam problemas nas interfaces e interações entre partes integradas."]
+  ]],
+  ["Redes", "Modelo TCP/IP", "Protocolos e camadas", "média", "abin-superior", [roles.abin], "ABIN", sources.abin, [
+    ["O protocolo TCP oferece transporte orientado à conexão e mecanismos de controle de fluxo.", "A", "TCP estabelece conexão e busca entrega confiável dos dados."],
+    ["O DNS tem como função principal atribuir endereços IP automaticamente aos hosts de uma rede.", "B", "Essa atribuição é função típica do DHCP; DNS resolve nomes."],
+    ["O endereço IP é utilizado para identificar interfaces e permitir roteamento entre redes.", "A", "O IP opera na camada de internet do modelo TCP/IP."]
+  ]],
+  ["Segurança da Informação", "Criptografia e acesso", "Confidencialidade, integridade e autenticação", "alta", "abin-superior", [roles.abin], "ABIN", sources.abin, [
+    ["A criptografia simétrica utiliza a mesma chave para cifrar e decifrar uma mensagem.", "A", "O mesmo segredo é compartilhado pelas partes autorizadas."],
+    ["A autenticação multifator reduz o risco de acesso indevido ao exigir fatores independentes de verificação.", "A", "A combinação de fatores aumenta a segurança do processo de autenticação."],
+    ["Uma função de hash reversível é adequada para armazenar senhas em texto claro.", "B", "Funções de hash são unidirecionais; senhas devem ser protegidas com hash e salt." ]
+  ]],
+  ["Legislação de Inteligência", "SISBIN e ABIN", "Finalidade e competências", "alta", "abin-superior", [roles.abin], "ABIN", sources.intelligence, [
+    ["O SISBIN tem por finalidade fornecer subsídios ao Presidente da República nos assuntos de interesse nacional.", "A", "A finalidade consta da Lei nº 9.883/1999."],
+    ["A ABIN é o órgão central do Sistema Brasileiro de Inteligência.", "A", "A Lei nº 9.883/1999 atribui essa posição à ABIN."],
+    ["A atividade de inteligência é exercida sem observância dos direitos e garantias individuais.", "B", "A lei determina que a atividade preserve direitos e garantias individuais e demais dispositivos constitucionais."]
+  ]],
+  ["Português", "Concordância verbal", "Sujeito e flexão do verbo", "média", "marinha-escola-naval", [roles.naval], "Forças Armadas", sources.navy, [
+    ["Na oração 'Faltam dois dias para a prova', o verbo concorda com o sujeito 'dois dias'.", "A", "O núcleo do sujeito está no plural, portanto o verbo também fica no plural."],
+    ["Em 'Havia muitos candidatos na sala', a forma plural 'haviam' é obrigatória.", "B", "No sentido de existir, o verbo haver é impessoal e permanece no singular."],
+    ["Na oração 'Mais de um candidato faltou', o verbo pode permanecer no singular.", "A", "Com a expressão 'mais de um', a concordância usual é no singular."]
+  ]],
+  ["Matemática", "Proporções e porcentagens", "Razão, regra de três e percentuais", "média", "marinha-escola-naval", [roles.naval], "Forças Armadas", sources.navy, [
+    ["Um desconto de 20% aplicado a R$ 200 resulta em preço final de R$ 160.", "A", "Vinte por cento de 200 é 40; subtraindo-se 40, obtém-se 160."],
+    ["Se 4 trabalhadores executam uma tarefa em 6 dias, 8 trabalhadores, com mesma produtividade, precisarão de 12 dias.", "B", "Dobrar o número de trabalhadores reduz o tempo pela metade: 3 dias."],
+    ["A razão entre 15 e 5 é igual a 3.", "A", "A razão é obtida pela divisão de 15 por 5."]
+  ]],
+  ["Física", "Mecânica", "Movimento, força e energia", "alta", "marinha-escola-naval", [roles.naval], "Forças Armadas", sources.navy, [
+    ["A velocidade média é calculada pela razão entre o deslocamento e o intervalo de tempo correspondente.", "A", "Essa é a definição de velocidade média em cinemática."],
+    ["A unidade de força no Sistema Internacional é o joule.", "B", "A unidade de força é o newton; joule é unidade de energia."],
+    ["Em um sistema isolado, a quantidade de movimento total é conservada.", "A", "A conservação da quantidade de movimento decorre da ausência de força externa resultante."]
+  ]],
+  ["Legislação Militar", "Organização das Forças Armadas", "Hierarquia, disciplina e destinação", "alta", "exercito-oficiais", [roles.exercito], "Forças Armadas", sources.military, [
+    ["As Forças Armadas são constituídas pela Marinha, pelo Exército e pela Aeronáutica.", "A", "A Constituição Federal estabelece expressamente essa composição."],
+    ["A hierarquia e a disciplina são bases institucionais das Forças Armadas.", "A", "O art. 142 da Constituição prevê essas bases institucionais."],
+    ["O serviço militar é facultativo para todos os brasileiros, sem exceção prevista em lei.", "B", "A Constituição trata o serviço militar como obrigatório nos termos da lei."]
+  ]],
+  ["Segurança Cibernética", "Resposta a incidentes", "Detecção, contenção e recuperação", "alta", "fab-oficiais", [roles.fab], "Forças Armadas", sources.navy, [
+    ["A contenção de um incidente busca limitar seu impacto antes das etapas de erradicação e recuperação.", "A", "A contenção reduz a propagação ou o dano enquanto a causa é tratada."],
+    ["Registros de eventos e horários não são relevantes para investigar um incidente de segurança.", "B", "Logs e marcações de tempo são evidências importantes para análise e resposta."],
+    ["O plano de resposta a incidentes deve definir responsabilidades e canais de comunicação.", "A", "Papéis e comunicação reduzem atrasos e decisões conflitantes durante o incidente."]
+  ]]
 ];
 
-const years = [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
-const spellingFixes = [[/afirmacao/g, "afirmação"], [/conteudo/g, "conteúdo"], [/classico/g, "clássico"], [/topico/g, "tópico"], [/plausivel/g, "plausível"], [/excecao/g, "exceção"], [/pratica/g, "prática"], [/construi/g, "construí"], [/frequencia/g, "frequência"], [/Portugues/g, "Português"], [/Pontuacao/g, "Pontuação"], [/Interpretacao/g, "Interpretação"], [/Administracao/g, "Administração"], [/Aplicacao/g, "Aplicação"], [/Inquerito/g, "Inquérito"], [/Seguranca/g, "Segurança"], [/informacao/g, "informação"], [/Criptografia/g, "Criptografia"], [/Gestao/g, "Gestão"], [/Legislacao/g, "Legislação"], [/Inteligencia/g, "Inteligência"], [/Producao/g, "Produção"], [/integracao/g, "integração"], [/analise/g, "análise"], [/difusao/g, "difusão"], [/Governanca/g, "Governança"], [/Politicas/g, "Políticas"], [/protecao/g, "proteção"], [/correlacao/g, "correlação"], [/Forcas/g, "Forças"], [/Exercito/g, "Exército"], [/Forca Aerea/g, "Força Aérea"], [/Matematica/g, "Matemática"], [/Algebra/g, "Álgebra"], [/funcoes/g, "funções"], [/equacoes/g, "equações"], [/proporcoes/g, "proporções"], [/eletricidade/g, "eletricidade"], [/autenticacao/g, "autenticação"], [/esta/g, "está"], [/cobranca/g, "cobrança"], [/padrao/g, "padrão"], [/pareca/g, "pareça"], [/Tecnico/g, "Técnico"], [/Area/g, "Área"], [/Tematica/g, "Temática"], [/Policia/g, "Polícia"], [/Multiplas/g, "Múltiplas"]];
-function polish(value) { return spellingFixes.reduce((text, [pattern, replacement]) => text.replace(pattern, replacement), String(value)); }
 const questions = [];
 let counter = 1;
-
-const genericSpecs = [
-  ["Portugues", "Interpretacao de textos", "Inferencia, pressupostos e tese", "media", "cebraspe-geral-base", [roles.pf, roles.agente, roles.abin8, roles.abin9], "Diversos", ["Cebraspe", "FCC"], 18],
-  ["Portugues", "Concordancia verbal", "Sujeito composto e expressoes partitivas", "media", "cebraspe-geral-base", [roles.pf, roles.agente, roles.abin8, roles.abin9], "Diversos", ["Cebraspe", "FCC"], 18],
-  ["Portugues", "Pontuacao e reescrita", "Valor semantico e coesao", "media", "multi-bancas-base", [roles.pf, roles.agente, roles.abin8, roles.abin9], "Diversos", ["FGV", "FCC", "Cebraspe"], 18],
-  ["Direito Constitucional", "Direitos e garantias fundamentais", "Sigilo, reuniao e legalidade", "alta", "abin-agente-base", [roles.pf, roles.agente], "ABIN", ["Cebraspe", "FGV"], 28],
-  ["Direito Constitucional", "Administracao publica", "Principios, agentes e controle", "media", "cebraspe-geral-base", [roles.pf, roles.agente], "Diversos", ["Cebraspe", "FGV"], 16],
-  ["Direito Administrativo", "Atos administrativos", "Atributos, anulacao e convalidacao", "media", "abin-agente-base", [roles.pf, roles.agente], "ABIN", ["Cebraspe", "FGV"], 28],
-  ["Direito Administrativo", "Poderes administrativos", "Poder de policia, hierarquia e disciplina", "media", "pf-agente-base", [roles.pf], "Policia Federal", ["Cebraspe", "Vunesp"], 16],
-  ["Direito Penal", "Aplicacao da lei penal", "Tempo do crime e iter criminis", "alta", "pf-agente-base", [roles.pf], "Policia Federal", ["Cebraspe", "FGV"], 18],
-  ["Direito Penal", "Crimes contra a administracao", "Peculato, corrupcao e abuso", "alta", "pf-agente-base", [roles.pf], "Policia Federal", ["Cebraspe", "FGV"], 16],
-  ["Direito Processual Penal", "Inquerito policial", "Caracteristicas e valor probatorio", "media", "pf-agente-base", [roles.pf], "Policia Federal", ["Cebraspe", "Vunesp"], 18],
-  ["Informatica", "Seguranca da informacao", "Malware, phishing e autenticacao", "media", "pf-agente-base", [roles.pf, roles.agente], "Diversos", ["Cebraspe", "Vunesp"], 18],
-  ["Informatica", "Sistemas operacionais", "Windows, Linux e gerenciamento", "media", "multi-bancas-base", [roles.pf, roles.agente], "Diversos", ["Cebraspe", "FCC"], 16],
-  ["Raciocinio Logico", "Equivalencias logicas", "Condicional, contrapositiva e bicondicional", "media", "cebraspe-geral-base", [roles.pf, roles.agente, roles.abin8, roles.abin9], "Diversos", ["Cebraspe", "FCC"], 18],
-  ["Raciocinio Logico", "Analise combinatoria e probabilidade", "Contagem e eventos", "media", "multi-bancas-base", [roles.pf, roles.agente], "Diversos", ["FGV", "FCC"], 16],
-  ["Banco de Dados", "SQL", "SELECT, JOIN, agregacao e filtros", "media", "abin-area8-base", [roles.abin8], "ABIN", ["Cebraspe", "FGV"], 28],
-  ["Banco de Dados", "Modelagem de dados", "Relacionamentos, normalizacao e chaves", "media", "abin-area8-base", [roles.abin8], "ABIN", ["Cebraspe", "FCC"], 24],
-  ["Engenharia de Software", "Requisitos", "Funcionais, nao funcionais e backlog", "media", "abin-area8-base", [roles.abin8], "ABIN", ["Cebraspe", "FGV"], 28],
-  ["Engenharia de Software", "Testes e qualidade", "Unitarios, integracao e regressao", "media", "abin-area8-base", [roles.abin8], "ABIN", ["Cebraspe", "Vunesp"], 24],
-  ["Redes", "Modelo TCP/IP", "Protocolos, portas e servicos", "media", "abin-area9-base", [roles.abin9], "ABIN", ["Cebraspe", "FCC"], 28],
-  ["Redes", "Seguranca de redes", "Firewall, IDS, VPN e segmentacao", "alta", "abin-area9-base", [roles.abin9], "ABIN", ["Cebraspe", "FGV"], 24],
-  ["Seguranca da Informacao", "Criptografia e controle de acesso", "Chave publica, certificados e IAM", "alta", "abin-area9-base", [roles.abin9], "ABIN", ["Cebraspe", "FGV"], 28],
-  ["Seguranca da Informacao", "Gestao de riscos", "Incidentes, continuidade e compliance", "alta", "abin-area9-base", [roles.abin9], "ABIN", ["Cebraspe", "FCC"], 24],
-  ["Legislacao de Inteligencia", "Sistema Brasileiro de Inteligencia", "Finalidade, integracao e competencias", "alta", "abin-agente-base", [roles.agente], "ABIN", ["Cebraspe", "FGV"], 24],
-  ["Legislacao de Inteligencia", "Atividade de inteligencia", "Contrainteligencia, sigilo e controle", "alta", "abin-agente-base", [roles.agente], "ABIN", ["Cebraspe", "FCC"], 24],
-  ["Seguranca da Informacao", "Resposta a incidentes", "Deteccao, contencao e recuperacao", "alta", "abin-area9-base", [roles.abin9], "ABIN", ["Cebraspe", "FGV"], 24],
-  ["Redes", "Arquiteturas e servicos", "DNS, DHCP, NAT, VLAN e roteamento", "media", "abin-area9-base", [roles.abin9], "ABIN", ["Cebraspe", "Vunesp"], 24],
-  ["Banco de Dados", "Administracao de bancos", "Transacoes, concorrencia, backup e recuperacao", "media", "abin-area8-base", [roles.abin8], "ABIN", ["Cebraspe", "FGV"], 24],
-  ["Engenharia de Software", "Arquitetura e manutencao", "Padroes, divida tecnica e evolucao", "media", "abin-area8-base", [roles.abin8], "ABIN", ["Cebraspe", "FCC"], 24],
-  ["Legislacao de Inteligencia", "Fundamentos legais do SISBIN", "Lei n. 9.883/1999, integracao e assessoramento", "alta", "abin-agente-base", [roles.agente], "ABIN", ["Cebraspe"], 30],
-  ["Atividade de Inteligencia", "Producao do conhecimento", "Planejamento, coleta, analise e difusao", "alta", "abin-agente-base", [roles.agente], "ABIN", ["Cebraspe"], 30],
-  ["Seguranca da Informacao", "Governanca e conformidade", "Politicas, classificacao e protecao da informacao", "alta", "abin-area9-base", [roles.abin9], "ABIN", ["Cebraspe"], 30],
-  ["Redes", "Monitoramento e defesa cibernetica", "Logs, correlacao de eventos e resposta", "alta", "abin-area9-base", [roles.abin9], "ABIN", ["Cebraspe"], 30],
-  ["Portugues", "Interpretacao e redacao", "Compreensao, coesao e norma-padrao", "media", "marinha-escola-naval-2026", [roles.escolaNaval], "Forcas Armadas", ["Marinha do Brasil"], 30],
-  ["Matematica", "Algebra e funcoes", "Equacoes, proporcoes e analise de graficos", "media", "marinha-escola-naval-2026", [roles.escolaNaval], "Forcas Armadas", ["Marinha do Brasil"], 30],
-  ["Fisica", "Mecanica e eletricidade", "Cinematica, dinamica e circuitos", "alta", "marinha-escola-naval-2026", [roles.escolaNaval], "Forcas Armadas", ["Marinha do Brasil"], 30],
-  ["Direito Administrativo", "Administracao militar", "Hierarquia, disciplina e atos administrativos", "media", "marinha-oficiais-2026", [roles.oficiaisMarinha], "Forcas Armadas", ["Marinha do Brasil"], 30],
-  ["Legislacao", "Defesa Nacional", "Organizacao das Forcas Armadas e deveres militares", "alta", "exercito-oficiais-2026", [roles.oficiaisExercito], "Forcas Armadas", ["Exercito Brasileiro"], 30],
-  ["Informatica", "Seguranca cibernetica", "Redes, autenticação e resposta a incidentes", "alta", "aeronautica-oficiais-2026", [roles.oficiaisAeronautica], "Forcas Armadas", ["Forca Aerea Brasileira"], 30]
-];
-
-for (const spec of genericSpecs) {
-  const [subject, topic, subtopic, difficulty, examId, targetRoles, organization, boards, count] = spec;
-  pushQuestions({
-    subject,
-    topic,
-    subtopic,
-    difficulty,
-    examId,
-    targetRoles,
-    organization,
-    boards,
-    models: genericModels,
-    count
-  });
-}
-
-const normalizedExams = exams.map((exam) => ({ ...exam, title: polish(exam.title), organization: polish(exam.organization) }));
-fs.writeFileSync(out, JSON.stringify({ generatedAt: "2026-08-29", exams: normalizedExams, questions }, null, 2), "utf8");
-console.log(`questions=${questions.length}`);
-
-function pushQuestions(spec) {
-  const { subject, topic, subtopic, difficulty, examId, targetRoles, organization, boards, models, count } = spec;
-
-  for (let index = 0; index < count; index += 1) {
-    const [statement, answer, commentary] = models[index % models.length];
-    const officialSource = organization === "ABIN" ? { sourceLabel: "Cebraspe ABIN 2018 - prova e gabarito oficiais", sourceUrl: "https://cdn.cebraspe.org.br/concursos/ABIN_17/" } : organization === "Forcas Armadas" ? { sourceLabel: "Marinha do Brasil - concursos e editais", sourceUrl: "https://www.marinha.mil.br/sspm/programa-o-dos-concursos" } : {};
+for (const [subject, topic, subtopic, difficulty, examId, targetRoles, organization, source, models] of specs) {
+  const exam = exams.find((item) => item.id === examId);
+  for (const [statement, answer, commentary] of models) {
     questions.push({
-      ...officialSource,
-      id: `Q${String(counter).padStart(3, "0")}`,
+      id: `CUR${String(counter).padStart(3, "0")}`,
       examId,
-      board: boards[index % boards.length],
-      organization: polish(organization),
-      year: years[(counter - 1) % years.length],
+      board: exam.board,
+      organization,
+      year: 2026,
       targetRoles,
-      subject: polish(subject),
-      topic: polish(topic),
-      subtopic: polish(subtopic),
+      subject,
+      topic,
+      subtopic,
       difficulty,
-      statement: polish(statement),
-      options: [{ id: "A", text: "Correto" }, { id: "B", text: "Errado" }],
+      statement,
+      options: [{ id: "A", text: "Certo" }, { id: "B", text: "Errado" }],
       answer,
-      commentary: polish(commentary)
+      commentary,
+      sourceLabel: source.label,
+      sourceUrl: source.url
     });
     counter += 1;
   }
 }
+
+fs.writeFileSync(out, JSON.stringify({ generatedAt: "2026-08-29", exams, questions }, null, 2), "utf8");
+console.log(`questions=${questions.length}`);

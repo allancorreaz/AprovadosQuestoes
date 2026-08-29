@@ -16,6 +16,8 @@ const state = {
   currentSession: null,
   questionTimerStarts: new Map(),
   selectedAnswers: new Map(),
+  activeQuestionId: null,
+  revealedQuestionIds: new Set(),
   questionNotes: new Map(),
   filterControls: {}
 };
@@ -27,7 +29,7 @@ const elements = {
   modeFilter: $("#mode-filter"), countFilter: $("#count-filter"), countValue: $("#count-value"), sessionName: $("#session-name"), questionList: $("#question-list"), sessionSummary: $("#session-summary"),
   sessionActions: $("#session-actions"), sessionProgress: $("#session-progress"), progressLabel: $("#progress-label"), progressDetail: $("#progress-detail"), progressBar: $("#progress-bar"),
   metricTotal: $("#metric-total"), metricExams: $("#metric-exams"), metricSubjects: $("#metric-subjects"), metricAccuracy: $("#metric-accuracy"), metricReview: $("#metric-review"),
-  generateSession: $("#generate-session"), resetFilters: $("#reset-filters"), checkSession: $("#check-session"), newSession: $("#new-session"), showAnswers: $("#show-answers"), pauseSession: $("#pause-session"),
+  generateSession: $("#generate-session"), resetFilters: $("#reset-filters"), checkSession: $("#check-session"), newSession: $("#new-session"), showAnswers: $("#show-answers"), pauseSession: $("#pause-session"), exitFocus: $("#exit-focus"),
   template: $("#question-template"), sessionTimer: $("#session-timer"), sessionTargetTime: $("#session-target-time"), sessionModeLabel: $("#session-mode-label"), currentSessionName: $("#current-session-name"),
   savedSessions: $("#saved-sessions"), savedSessionTemplate: $("#saved-session-template"), libraryList: $("#library-list"), newsList: $("#news-list"), resourceTemplate: $("#resource-template"),
   userStatus: $("#user-status"), openLogin: $("#open-login"), openRegister: $("#open-register"), logoutButton: $("#logout-button"), adminButton: $("#admin-button"),
@@ -148,6 +150,7 @@ function attachEvents() {
   elements.newSession.addEventListener("click", generateSession);
   elements.showAnswers.addEventListener("click", toggleAnswers);
   elements.pauseSession.addEventListener("click", togglePause);
+  elements.exitFocus.addEventListener("click", exitFocusMode);
   elements.openLogin.addEventListener("click", () => openAuth("login"));
   elements.openRegister.addEventListener("click", () => openAuth("register"));
   elements.closeAuth.addEventListener("click", () => elements.authDialog.close());
@@ -164,7 +167,9 @@ function attachEvents() {
   window.addEventListener("resize", () => { if (window.innerWidth > 820) closeMobileMenu(); });
   window.addEventListener("scroll", markActiveSection, { passive: true });
   window.addEventListener("beforeunload", persistDraft);
+  window.addEventListener("hashchange", syncFocusMode);
   markActiveSection();
+  syncFocusMode();
 }
 
 function toggleMobileMenu() {
@@ -223,10 +228,7 @@ async function generateSession() {
   }
   if (!questions.length) return showNoQuestions("Nenhuma questão foi encontrada com os filtros atuais.", "Ajuste os filtros e tente novamente.");
   startSession({ id: crypto.randomUUID(), name: sessionName, mode, startedAt: Date.now(), elapsedBeforePause: 0, paused: false, pauseStartedAt: null, targetTimeMs: getTargetTimeMs(mode, questions.length), filters: snapshotFilters(), count: questions.length }, questions, new Map());
-  if (window.innerWidth <= 820 && document.body.classList.contains("planner-open")) {
-    toggleMobilePlanner();
-    document.querySelector(".session-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
+  enterFocusMode();
 }
 
 function startSession(session, questions, answers) {
@@ -234,15 +236,18 @@ function startSession(session, questions, answers) {
   state.sessionQuestions = questions;
   state.selectedAnswers = answers;
   state.showAnswers = false;
+  state.revealedQuestionIds = new Set();
+  state.activeQuestionId = questions[0]?.id ?? null;
   state.questionTimerStarts = new Map(questions.map((question) => [question.id, Date.now()]));
   elements.currentSessionName.textContent = session.name;
   elements.sessionModeLabel.textContent = modeLabel(session.mode);
   elements.sessionTargetTime.textContent = formatDuration(session.targetTimeMs);
-  elements.showAnswers.textContent = "Mostrar gabarito";
+  elements.showAnswers.textContent = "Mostrar gabarito da questão";
   elements.pauseSession.textContent = session.paused ? "Retomar" : "Pausar";
   startTimers();
   renderSession();
   persistDraft();
+  if (location.hash === "#simulado") enterFocusMode({ replace: true });
 }
 
 function renderSession() {
@@ -261,7 +266,7 @@ function renderSession() {
       const label = document.createElement("label");
       label.className = "option";
       label.innerHTML = `<input type="radio" name="${question.id}" value="${option.id}" ${state.selectedAnswers.get(question.id) === option.id ? "checked" : ""}><span><strong>${option.id}.</strong> ${option.text}</span>`;
-      label.querySelector("input").addEventListener("change", (event) => { state.selectedAnswers.set(question.id, event.target.value); if (event.target.value !== question.answer) revealAnswer(node, question, event.target.value); updateProgress(); persistDraft(); });
+      label.querySelector("input").addEventListener("change", (event) => { setActiveQuestion(question.id); state.selectedAnswers.set(question.id, event.target.value); if (event.target.value !== question.answer) { state.revealedQuestionIds.add(question.id); revealAnswer(node, question, event.target.value); } updateProgress(); persistDraft(); });
       options.appendChild(label);
     });
     const commentary = node.querySelector(".question-commentary");
@@ -272,7 +277,10 @@ function renderSession() {
     const noteInput = node.querySelector(".question-note-input");
     noteInput.value = state.questionNotes.get(question.id) ?? "";
     noteInput.addEventListener("input", () => { state.questionNotes.set(question.id, noteInput.value); persistQuestionNotes(); persistDraft(); });
-    if (state.showAnswers) revealAnswer(node, question, null);
+    node.addEventListener("focusin", () => setActiveQuestion(question.id));
+    node.addEventListener("pointerdown", () => setActiveQuestion(question.id));
+    if (state.revealedQuestionIds.has(question.id)) revealAnswer(node, question, null);
+    node.classList.toggle("active-question", question.id === state.activeQuestionId);
     elements.questionList.appendChild(node);
   });
   const subjects = [...new Set(state.sessionQuestions.map((q) => q.subject))];
@@ -300,16 +308,43 @@ function togglePause() {
     updateVisibleTimers();
   }
   persistDraft();
+  if (location.hash === "#simulado") enterFocusMode({ replace: true });
 }
 
 function checkSession() { if (!state.sessionQuestions.length) return; let correct = 0; const batch = []; state.sessionQuestions.forEach((question) => { const card = document.querySelector(`[data-question-id="${question.id}"]`); const selected = state.selectedAnswers.get(question.id) ?? null; const ok = selected === question.answer; if (ok) correct += 1; revealAnswer(card, question, selected); batch.push({ questionId: question.id, correct: ok, chosen: selected, at: new Date().toISOString(), sessionName: state.currentSession?.name ?? "Sessão" }); }); persistHistory(batch); refreshMetrics(); const score = percentage(correct, state.sessionQuestions.length); elements.sessionSummary.textContent = `Resultado: ${correct}/${state.sessionQuestions.length} acertos (${score}%).`; localStorage.removeItem(DRAFT_KEY); }
 function revealAnswer(card, question, selectedValue) { const result = card.querySelector(".question-result"); result.classList.remove("hidden", "correct", "incorrect"); const selected = selectedValue ?? state.selectedAnswers.get(question.id) ?? null; card.querySelectorAll(".option").forEach((optionNode) => { const radio = optionNode.querySelector("input"); optionNode.classList.remove("correct", "incorrect"); if (radio.value === question.answer) optionNode.classList.add("correct"); else if (selected && radio.value === selected) optionNode.classList.add("incorrect"); }); if (!selected) { result.textContent = `Sem resposta marcada. Gabarito: ${question.answer}.`; return; } result.textContent = selected === question.answer ? "Acertou." : `Errou. Gabarito: ${question.answer}.`; result.classList.add(selected === question.answer ? "correct" : "incorrect"); }
-function toggleAnswers() { if (!state.sessionQuestions.length) return; state.showAnswers = !state.showAnswers; elements.showAnswers.textContent = state.showAnswers ? "Ocultar gabarito" : "Mostrar gabarito"; renderSession(); }
+function toggleAnswers() {
+  const question = state.sessionQuestions.find((item) => item.id === state.activeQuestionId) ?? state.sessionQuestions[0];
+  if (!question) return;
+  const visible = state.revealedQuestionIds.has(question.id);
+  visible ? state.revealedQuestionIds.delete(question.id) : state.revealedQuestionIds.add(question.id);
+  renderSession();
+  setActiveQuestion(question.id);
+}
+function setActiveQuestion(questionId) {
+  state.activeQuestionId = questionId;
+  document.querySelectorAll(".question-card").forEach((card) => card.classList.toggle("active-question", card.dataset.questionId === questionId));
+  elements.showAnswers.textContent = state.revealedQuestionIds.has(questionId) ? "Ocultar gabarito da questão" : "Mostrar gabarito da questão";
+}
+function enterFocusMode({ replace = false } = {}) {
+  if (!state.currentSession) return;
+  document.body.classList.add("focus-mode");
+  if (location.hash !== "#simulado") history[replace ? "replaceState" : "pushState"](null, "", "#simulado");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function exitFocusMode() {
+  document.body.classList.remove("focus-mode");
+  history.pushState(null, "", "#treino");
+  document.getElementById("study-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function syncFocusMode() {
+  document.body.classList.toggle("focus-mode", location.hash === "#simulado" && !!state.currentSession);
+}
 function showNoQuestions(message, summary) { renderEmpty(message); elements.sessionSummary.textContent = summary; elements.sessionActions.classList.add("hidden"); elements.sessionProgress.classList.add("hidden"); }
 function refreshMetrics() { const history = getHistory(); const correct = history.filter((e) => e.correct).length; const wrong = new Set(history.filter((e) => !e.correct).map((e) => e.questionId)); elements.metricTotal.textContent = state.meta?.questions ?? 0; elements.metricExams.textContent = state.meta?.exams ?? 0; elements.metricSubjects.textContent = state.meta?.subjects ?? 0; elements.metricAccuracy.textContent = history.length ? `${percentage(correct, history.length)}%` : "0%"; elements.metricReview.textContent = wrong.size; }
 function renderNewsFilters() {
   if (!elements.newsFilters) return;
-  const areas = [["all", "Todas"], ["radiologia", "Radiologia"], ["superior", "Nível superior"], ["ti", "ADS/TI"]];
+  const areas = [["all", "Todas"], ["nacional", "Nacional"], ["rj", "Rio de Janeiro"], ["militares", "Militares"], ["superior", "Nível superior"]];
   elements.newsFilters.innerHTML = areas.map(([key, label]) => `<button class="news-filter-chip${state.newsArea === key ? " active" : ""}" type="button" data-news-area="${key}">${label}</button>`).join("");
 }
 function handleNewsFilter(event) {

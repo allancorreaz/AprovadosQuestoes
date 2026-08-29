@@ -1,71 +1,71 @@
 {
-  "generatedAt": "2026-08-09",
+  "generatedAt": "2026-08-29",
   "items": [
     {
-      "id": "inca-edital-004-2026-radioterapia",
-      "title": "INCA abre seleção 2027 para Especialização Técnica em Radioterapia",
-      "organization": "INCA / INTEC",
+      "id": "cpnu-2-2026",
+      "title": "CPNU 2: informações oficiais, cargos e editais",
+      "organization": "Ministério da Gestão e da Inovação",
       "year": 2026,
-      "type": "Edital aberto",
-      "area": ["radiologia"],
-      "status": "Inscrições: 04/08/2026 a 11/09/2026 | Prova: 18/10/2026",
-      "url": "https://concursosintec.org.br/processo-seletivo/inca-instituto-nacional-de-cancer/edital/004-2026/publicacao/edital/",
-      "description": "Edital nº 004/2026 publicado em 03/08/2026, com formação no Rio de Janeiro e conteúdo alinhado à trilha de Radioterapia do projeto."
+      "type": "Concurso nacional",
+      "area": ["nacional", "superior"],
+      "status": "Acompanhar editais e comunicados oficiais",
+      "url": "https://www.gov.br/gestao/pt-br/concursonacional/",
+      "description": "Canal oficial do Concurso Público Nacional Unificado, com informações gerais, cargos, editais e avisos aos candidatos."
     },
     {
-      "id": "sms-rio-radiologia-2026-segundo-semestre",
-      "title": "SMS Rio reúne materiais oficiais de Radiologia para o 2º semestre de 2026",
-      "organization": "Secretaria Municipal de Saúde do Rio",
+      "id": "mgi-painel-concursos-2026",
+      "title": "Painel federal de concursos e provimentos",
+      "organization": "Portal do Servidor / MGI",
       "year": 2026,
-      "type": "Saúde RJ",
-      "area": ["radiologia"],
-      "status": "Materiais oficiais de 2026",
-      "url": "https://saude.prefeitura.rio/gestao-de-pessoas/",
-      "description": "Página oficial com edital, cronograma, gabaritos e resultados para Técnico em Radiologia, Tecnólogo em Radiologia, Mamografia e Tomografia."
+      "type": "Monitoramento nacional",
+      "area": ["nacional", "superior"],
+      "status": "Atualização contínua",
+      "url": "https://www.gov.br/servidor/pt-br/acesso-a-informacao/gestao-de-pessoas/concursos-publicos-e-provimento-de-pessoal/concursos-publicos",
+      "description": "Painel oficial para acompanhar autorizações, provimentos e informações de concursos do Executivo Federal."
     },
     {
-      "id": "dataprev-2026-ti-rj",
-      "title": "Dataprev 2026 tem vagas de TI e oportunidades para unidades como Rio de Janeiro",
-      "organization": "Dataprev / FGV",
+      "id": "marinha-escola-naval-2026",
+      "title": "Escola Naval 2026: edital e comunicados",
+      "organization": "Marinha do Brasil",
       "year": 2026,
-      "type": "Tecnologia",
-      "area": ["ti", "superior"],
-      "status": "Inscrições até 06/08/2026 | Prova: 11/10/2026",
-      "url": "https://portaldtp.dataprev.gov.br/central-de-conteudos/noticias/dataprev-abre-concurso-publico-para-212-vagas-e-formacao-de-cadastro-de-reserva",
-      "description": "Notícia oficial informa cargos de Analista de Tecnologia da Informação e Analista de Processamento, ambos de nível superior, com oportunidades para Rio de Janeiro e provas em todos os estados."
+      "type": "Carreira militar",
+      "area": ["militares", "nacional", "superior"],
+      "status": "Provas previstas para agosto de 2026",
+      "url": "https://www.inscricao.marinha.mil.br/marinha/index_concursos.jsp?id_concurso=506",
+      "description": "Página oficial do concurso de admissão à Escola Naval, com edital e comunicados para candidatos de todo o país."
     },
     {
-      "id": "fgv-dataprev-2026-acompanhamento",
-      "title": "FGV mantém página de acompanhamento do concurso Dataprev 2026",
-      "organization": "FGV Conhecimento",
+      "id": "marinha-programacao-2026",
+      "title": "Programação de concursos da Marinha em 2026",
+      "organization": "Serviço de Seleção do Pessoal da Marinha",
       "year": 2026,
-      "type": "Página da banca",
-      "area": ["ti", "superior"],
-      "status": "Prova prevista: 11/10/2026",
-      "url": "https://conhecimento.fgv.br/concursos/dataprev26",
-      "description": "Página da banca para consultar edital, comunicados, cronograma, cartão, prova e gabaritos quando forem publicados."
+      "type": "Carreiras militares",
+      "area": ["militares", "nacional", "superior"],
+      "status": "Calendário oficial",
+      "url": "https://www.marinha.mil.br/sspm/programa-o-dos-concursos",
+      "description": "Calendário oficial com concursos para Escola Naval, Corpo de Engenheiros, quadros técnicos, saúde e outras carreiras militares."
     },
     {
-      "id": "dprj-defensor-2026-rj",
-      "title": "DPRJ terá prova objetiva no Rio de Janeiro em 30/08/2026",
-      "organization": "Defensoria Pública do Estado do Rio de Janeiro",
+      "id": "pge-rj-procurador-2026",
+      "title": "PGE-RJ: concurso para Procurador do Estado",
+      "organization": "Procuradoria-Geral do Estado do Rio de Janeiro",
       "year": 2026,
       "type": "Nível superior",
-      "area": ["superior"],
-      "status": "Prova objetiva: 30/08/2026 no Rio de Janeiro",
-      "url": "https://defensoria.rj.def.br/noticia/detalhes/32700-DPRJ-publica-edital-do-XXIX-Concurso-para-Ingresso-na-Classe-Inicial-da-Carreira",
-      "description": "Fonte oficial informa edital para Defensor Público Substituto, com prova preliminar objetiva na cidade do Rio de Janeiro. Requer formação jurídica, então fica em nível superior, não em ADS."
+      "area": ["rj", "superior"],
+      "status": "Edital e comissão examinadora publicados",
+      "url": "https://pge.rj.gov.br/sites/default/files/2026-05/19%C2%BA%20Concurso%20para%20ingresso%20na%20carreira%20de%20Procurador%20do%20Estado%20-%20Comiss%C3%A3o%20Examinadora.pdf",
+      "description": "Documento oficial da PGE-RJ referente ao 19º concurso para ingresso na carreira de Procurador do Estado."
     },
     {
-      "id": "fgv-concursos-rj-monitoramento-2026",
-      "title": "FGV lista concursos em andamento para monitoramento de novas publicações",
-      "organization": "FGV Conhecimento",
+      "id": "rio-gestor-seguranca-2026",
+      "title": "Rio: concurso para Gestor de Segurança Municipal",
+      "organization": "Prefeitura do Rio de Janeiro",
       "year": 2026,
-      "type": "Monitoramento oficial",
-      "area": ["ti", "superior"],
-      "status": "Acompanhar novas publicações da banca",
-      "url": "https://conhecimento.fgv.br/concursos?page=0",
-      "description": "Página oficial da FGV para acompanhar concursos com publicações em andamento. Use como fonte de verificação antes de incluir novos editais no banco do projeto."
+      "type": "Concurso RJ",
+      "area": ["rj", "superior"],
+      "status": "Edital com retificações",
+      "url": "https://www.rio.rj.gov.br/dlstatic/10112/17199213/4413207/Edital6retificacaonoeditalregulamentadorprovaoral.pdf",
+      "description": "Edital oficial e retificações para o cargo de Gestor de Segurança Municipal no município do Rio de Janeiro."
     }
   ]
 }

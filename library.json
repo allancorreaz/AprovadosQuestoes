@@ -1,65 +1,45 @@
 {
-  "generatedAt": "2026-08-09",
+  "generatedAt": "2026-08-29",
   "items": [
     {
-      "id": "inca-edital-004-2026",
-      "title": "INCA Radioterapia - Edital 004/2026",
-      "organization": "INCA",
-      "board": "INTEC",
-      "year": 2026,
-      "type": "PDF",
-      "url": "https://concursosintec.org.br/processo-seletivo/inca-instituto-nacional-de-cancer/edital/004-2026/publicacao/edital/",
-      "description": "Edital oficial da especialização técnica com foco em radioterapia e citopatologia."
-    },
-    {
-      "id": "pf-provas-anteriores",
-      "title": "Polícia Federal - Provas e gabaritos anteriores",
+      "id": "pf-provas-gabaritos",
+      "title": "Polícia Federal: provas e gabaritos anteriores",
       "organization": "Polícia Federal",
-      "board": "Diversos",
+      "board": "Diversas",
       "year": 2026,
       "type": "Página oficial",
       "url": "https://www.gov.br/pf/pt-br/acesso-a-informacao/servidores/concursos/provas-e-gabaritos-de-concursos-anteriores",
       "description": "Biblioteca oficial da PF com provas e gabaritos de concursos anteriores."
     },
     {
-      "id": "riosaude-bloco-i-2015-radiologia",
-      "title": "RioSaúde Bloco I 2015 - Técnico em Radiologia",
-      "organization": "Prefeitura do Rio",
-      "board": "Prefeitura do Rio",
-      "year": 2015,
-      "type": "Provas",
-      "url": "https://www.rio.rj.gov.br/web/portaldeconcursos/listas/-/asset_publisher/Hjf2/content/2025-contratacao-temporaria-sme-edital-01-2025%3Bjsessionid%3D52AF87DA3A277D26C98073766A53C6B5.liferay-inst1?redirect=https%3A%2F%2Fwww.rio.rj.gov.br%2Fweb%2Fportaldeconcursos%2Flistas%3Bjsessionid%3D52AF87DA3A277D26C98073766A53C6B5.liferay-inst1%3Fp_p_id%3D101_INSTANCE_Hjf2%26p_p_lifecycle%3D0%26p_p_state%3Dnormal%26p_p_mode%3Dview%26p_p_col_id%3Dcolumn-2%26p_p_col_pos%3D2%26p_p_col_count%3D4",
-      "description": "Página do portal de concursos do Rio com caderno de questões de nível médio, incluindo Técnico em Radiologia."
+      "id": "abin-2018-cebraspe",
+      "title": "ABIN 2018: provas e gabaritos definitivos",
+      "organization": "Cebraspe",
+      "board": "Cebraspe",
+      "year": 2018,
+      "type": "Provas e gabaritos",
+      "url": "https://cdn.cebraspe.org.br/concursos/ABIN_17/",
+      "description": "Acervo oficial do Cebraspe com cadernos de prova e gabaritos do concurso da ABIN."
     },
     {
-      "id": "fgv-tjrj-analista-2025",
-      "title": "TJRJ Analista Judiciário - FGV",
-      "organization": "FGV Conhecimento / TJRJ",
-      "board": "FGV",
-      "year": 2025,
-      "type": "Página oficial",
-      "url": "https://conhecimento.fgv.br/concursos/tjrjservidores25/01",
-      "description": "Página oficial com edital, prova objetiva, gabaritos e resultados do concurso de Analista Judiciário."
-    },
-    {
-      "id": "fgv-mprj-ti-2025",
-      "title": "MPRJ Analista - Tecnologia da Informação",
-      "organization": "FGV Conhecimento / MPRJ",
-      "board": "FGV",
-      "year": 2025,
-      "type": "Página oficial",
-      "url": "https://conhecimento.fgv.br/concursos/mprj2025",
-      "description": "Página oficial com provas aplicadas e gabaritos para Analista do Ministério Público em Tecnologia da Informação."
-    },
-    {
-      "id": "dataprev-2026-ti",
-      "title": "Dataprev 2026 - Analista de Tecnologia da Informação",
-      "organization": "Dataprev",
-      "board": "FGV",
+      "id": "marinha-concursos-2026",
+      "title": "Marinha: programação de concursos 2026",
+      "organization": "Marinha do Brasil",
+      "board": "Marinha do Brasil",
       "year": 2026,
-      "type": "Notícia oficial",
-      "url": "https://portaldtp.dataprev.gov.br/central-de-conteudos/noticias/dataprev-abre-concurso-publico-para-212-vagas-e-formacao-de-cadastro-de-reserva",
-      "description": "Concurso nacional de TI com vagas e cadastro de reserva, incluindo unidades no Rio de Janeiro."
+      "type": "Página oficial",
+      "url": "https://www.marinha.mil.br/sspm/programa-o-dos-concursos",
+      "description": "Calendário oficial de editais e previsões de prova para carreiras militares da Marinha."
+    },
+    {
+      "id": "cpnu-2-oficial",
+      "title": "CPNU 2: portal oficial",
+      "organization": "Ministério da Gestão e da Inovação",
+      "board": "CPNU",
+      "year": 2026,
+      "type": "Página oficial",
+      "url": "https://www.gov.br/gestao/pt-br/concursonacional/",
+      "description": "Informações oficiais sobre cargos, editais e comunicados do Concurso Público Nacional Unificado."
     }
   ]
 }

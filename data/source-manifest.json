@@ -1,13 +1,6 @@
 {
   "sources": [
     {
-      "id": "inca-edital-004-2026",
-      "label": "INCA Radioterapia Edital 004/2026",
-      "kind": "open-library",
-      "url": "https://concursosintec.org.br/processo-seletivo/inca-instituto-nacional-de-cancer/edital/004-2026/publicacao/edital/",
-      "notes": "Base oficial do edital usado para a trilha de radioterapia."
-    },
-    {
       "id": "pf-provas-anteriores",
       "label": "PF Provas e gabaritos anteriores",
       "kind": "open-library",

@@ -164,6 +164,7 @@
         <label class="field"><span>E-mail</span><input id="auth-email" class="text-input" type="email" autocomplete="email" required></label>
         <label class="field"><span>Senha</span><input id="auth-password" class="text-input" type="password" autocomplete="current-password" required></label>
         <p class="form-hint">Use pelo menos 10 caracteres com maiúscula, minúscula, número e símbolo.</p>
+        <label class="field" style="display:flex;gap:8px;align-items:flex-start"><input id="auth-aceite" type="checkbox" required style="margin-top:3px"><span>Li e aceito a <a href="privacidade.html" target="_blank" rel="noopener">política de privacidade</a> e os <a href="termos.html" target="_blank" rel="noopener">termos de uso</a>.</span></label>
         <p id="auth-message" class="form-message"></p>
         <button id="submit-auth" class="primary-button full-button" type="submit">Entrar</button>
       </form>
@@ -193,6 +194,8 @@
     <template id="saved-session-template"><article class="saved-session-card"><div><h3 class="saved-session-name"></h3><p class="saved-session-meta"></p></div><button class="ghost-button load-session-button" type="button">Reabrir</button></article></template>
     <template id="resource-template"><article class="resource-card"><p class="resource-meta"></p><h3 class="resource-title"></h3><p class="resource-description"></p><a class="resource-link" target="_blank" rel="noopener noreferrer">Abrir fonte</a></article></template>
 
+    <footer style="padding:16px;text-align:center"><a href="privacidade.html">Privacidade</a> · <a href="termos.html">Termos</a> · <a href="cookies.html">Cookies</a></footer>
+    <script src="./consent.js"></script>
     <script type="module" src="./app.js"></script>
   </body>
 </html>
